@@ -1,0 +1,31 @@
+[VAL] Iniciando validación de correspondencia:
+      Qdrant URL  : http://localhost:6333
+      Colección   : normativa
+      Base SQLite : data/db/normativa.db
+----------------------------------------------------------------------
+[INFO] Chunks en SQLite   : 565
+[INFO] Puntos en Qdrant   : 565
+[INFO] Puntos con chunk_id: 565
+[OK] Ausencia total de puntos huérfanos en Qdrant.
+[OK] Ausencia total de chunks sin punto en Qdrant (100% cobertura).
+
+======================================================================
+INFORME DE CORRESPONDENCIA SQLITE <-> QDRANT
+======================================================================
+  Chunks en SQLite               : 565
+  Puntos en Qdrant               : 565
+  Puntos sin chunk_id            : 0
+  Puntos duplicados              : 0
+  Puntos huérfanos (en Qdrant)   : 0
+  Chunks sin punto (en SQLite)   : 0
+  Discrepancias de version_id    : 0
+  Discrepancias de document_id   : 0
+  family_id ausentes en Qdrant   : 0
+  Discrepancias de family_id     : 0
+  categoria_id ausentes en Qdrant: 0
+  Discrepancias de categoria_id  : 0
+  Discrepancias de texto exacto  : 0
+  Discrepancias location_hint    : 0
+  Total errores/discrepancias    : 0
+======================================================================
+[RESULTADO] EXITOSO: Correspondencia 100% íntegra, biunívoca y coherente.

@@ -1,0 +1,4 @@
+Docker Compose version v5.7.0
+Compose local: válido
+Compose producción: válido
+Compose producción sin clave: rechazado

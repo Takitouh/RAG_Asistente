@@ -1,0 +1,4 @@
+Arranque de FastAPI sin clave de producción: rechazado.
+Git excluye .env y variantes; .env.example está versionado y sin valor administrativo.
+Build sin sourcemaps ni las claves de desarrollo anterior y de ensayo.
+git diff --check sin hallazgos.

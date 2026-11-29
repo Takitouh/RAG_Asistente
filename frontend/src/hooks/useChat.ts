@@ -1,15 +1,18 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { ChatMessageItem } from '../types';
+import { ApiError } from '../api/client';
 import { queryNormativa } from '../api/query';
 
 export function useChat() {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const inFlight = useRef(false);
   const [currentError, setCurrentError] = useState<string | null>(null);
 
   const sendMessage = useCallback(async (queryText: string) => {
     const clean = queryText.trim();
-    if (!clean || isLoading) return;
+    if (clean.length < 3 || clean.length > 1000 || inFlight.current) return;
+    inFlight.current = true;
 
     const userMessageId = `user_${Date.now()}`;
     const userMessage: ChatMessageItem = {
@@ -31,7 +34,7 @@ export function useChat() {
         sender: 'assistant',
         text: response.answer,
         timestamp: new Date().toISOString(),
-        version_id: response.version_id,
+        status: response.status,
         document_name: response.document_name,
         citations: response.citations,
         abstained: response.abstained,
@@ -45,9 +48,12 @@ export function useChat() {
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
-    } catch (err: any) {
-      const errorMessageText =
-        err.message || 'No fue posible obtener respuesta del motor RAG.';
+    } catch (err) {
+      const unavailable = err instanceof ApiError &&
+        (err.status === 0 || [502, 503, 504].includes(err.status) && err.data?.status !== 'technical_error');
+      const errorMessageText = unavailable
+        ? 'El asistente está temporalmente fuera de servicio. Puedes volver a enviar tu pregunta en unos segundos.'
+        : 'No pudimos completar la consulta. Intenta nuevamente.';
       setCurrentError(errorMessageText);
 
       const errorMessage: ChatMessageItem = {
@@ -56,13 +62,15 @@ export function useChat() {
         text: errorMessageText,
         timestamp: new Date().toISOString(),
         error: true,
+        status: unavailable ? 'unavailable' : 'technical_error',
       };
 
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
+      inFlight.current = false;
       setIsLoading(false);
     }
-  }, [isLoading]);
+  }, []);
 
   const clearChat = useCallback(() => {
     setMessages([]);

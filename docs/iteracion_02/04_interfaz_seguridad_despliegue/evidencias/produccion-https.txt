@@ -1,0 +1,27 @@
+GET / 200 0.010s
+GET /admin 200 0.006s
+GET /admin/login 200 0.004s
+GET /src/main.tsx 404 0.002s
+GET /node_modules/ 404 0.002s
+GET /.env 404 0.002s
+GET /data/db/normativa.db 404 0.002s
+GET /assets/index-debug.js.map 404 0.003s
+GET /openapi.json 404 0.002s
+GET /api/unknown 404 0.002s
+GET /api/versions/active 200 0.006s
+GET /api/admin/stats 401 0.003s
+POST /api/admin/login 200 0.003s
+GET /api/admin/stats 200 0.031s
+GET /api/admin/versions/uts_tg_2021/pdf 200 0.032s
+GET /api/admin/versions/uts_tg_2019/pdf 200 0.070s
+POST /api/admin/logout 200 0.003s
+GET /api/admin/me 401 0.003s
+POST /api/query 422 0.030s
+POST /api/query 200 21.066s
+GET /api/documents/[referencia] 200 0.006s
+GET /api/documents/[referencia] 200 0.005s
+GET /api/documents/[referencia] 200 0.004s
+GET /api/documents/[referencia] 200 0.004s
+GET /api/documents/[referencia] 200 0.004s
+TiemposRAG {'embedding_ms': 2324.574414999006, 'semantic_ms': 8.437092001258861, 'lexical_ms': 44.52955499982636, 'selection_ms': 406.1796289988706, 'generation_ms': 18232.82878900136, 'validation_ms': 0.14335800005937926, 'verification_ms': 0.0, 'verification_validation_ms': 0.0, 'retrieval_ms': 2378.065606000746, 'total_ms': 21019.784990001426}
+RAG: complete citas: 5 backend_ms: 21019.8

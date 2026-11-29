@@ -34,9 +34,11 @@ export interface DocumentFamily {
 }
 
 export interface Citation {
-  chunk_id: string;
-  version_id: string;
-  document_id: string;
+  codigo: string | null;
+  tipo: string | null;
+  version_institucional: string | null;
+  acuerdo: string | null;
+  pdf_url: string | null;
   document_name: string;
   capitulo_numero: number | null;
   capitulo_romano: string | null;
@@ -53,13 +55,11 @@ export interface Citation {
 
 export interface QueryResponse {
   answer: string;
-  version_id: string | null;
   document_name: string | null;
   citations: Citation[];
   abstained: boolean;
   abstention_reason: string | null;
   disclaimer: string;
-  trace_id: string;
   latency_ms: number;
   status?: 'complete' | 'partial' | 'insufficient_evidence' | 'out_of_scope' | 'technical_error' | 'social';
   answered_parts?: string[];
@@ -67,7 +67,6 @@ export interface QueryResponse {
   response_type?: 'greeting' | 'normative' | 'clarification' | 'abstention' | 'partial' | 'out_of_scope' | 'error';
   clarification_needed?: boolean;
   clarification_question?: string | null;
-  authorized_versions?: string[];
 }
 
 export interface NormativeVersion {
@@ -99,11 +98,18 @@ export interface NormativeVersion {
   categoria_nombre?: string | null;
 }
 
+export interface PublicVersion {
+  nombre: string;
+  codigo: string | null;
+  tipo: string | null;
+  version_institucional: string | null;
+  acuerdo: string | null;
+}
+
 export interface ActiveVersionResponse {
-  active_version: NormativeVersion | null;
+  active_version: PublicVersion | null;
   has_active_version: boolean;
-  active_corpus?: NormativeVersion[];
-  message: string;
+  active_corpus?: PublicVersion[];
 }
 
 export interface AdminStats {
@@ -148,13 +154,13 @@ export interface ChatMessageItem {
   sender: 'user' | 'assistant';
   text: string;
   timestamp: string;
-  version_id?: string | null;
   document_name?: string | null;
   citations?: Citation[];
   abstained?: boolean;
   abstention_reason?: string | null;
   latency_ms?: number;
   error?: boolean;
+  status?: QueryResponse["status"] | "unavailable";
   disclaimer?: string;
   response_type?: 'greeting' | 'normative' | 'clarification' | 'abstention' | 'partial' | 'out_of_scope' | 'error';
   unanswered_parts?: string[];

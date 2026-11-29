@@ -1,0 +1,29 @@
+
+> normativa-tg-frontend@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 [repositorio]/frontend
+
+stderr | src/tests/integration.test.tsx > Integration Flow Tests (Chat & Admin) > Flujo completo de consulta en Chat: detecta versión activa, envía pregunta y renderiza citas
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stderr | src/tests/auth.test.tsx > Admin Authentication & Session Regression Tests > 1. Login válido: autentica contra FastAPI y redirige exactamente una vez al dashboard sin bucles
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/tests/chat.test.tsx (9 tests) 161ms
+stderr | src/tests/admin.test.tsx > Admin Panel Components & Security Tests > 1. ProtectedRoute: redirige a /admin/login si el usuario no está autenticado
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/tests/admin.test.tsx (5 tests) 193ms
+ ✓ src/tests/integration.test.tsx (3 tests) 258ms
+ ✓ src/tests/auth.test.tsx (10 tests) 477ms
+
+ Test Files  4 passed (4)
+      Tests  27 passed (27)
+   Start at  22:23:01
+   Duration  1.84s (transform 585ms, setup 273ms, collect 1.49s, tests 1.09s, environment 1.53s, prepare 566ms)
+

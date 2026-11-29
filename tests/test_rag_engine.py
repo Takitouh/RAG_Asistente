@@ -412,10 +412,11 @@ class TestNormativeGenerator:
         mock_llm.complete.return_value = _complete('Respuesta.', 'REF-1', 'inventado_xyz')
 
         gen = NormativeGenerator(provider=mock_llm)
-        result = gen.generate("pregunta", [self._make_chunk("c1")])
+        from normativa.generation.providers import GenerationError
 
-        assert result.abstained
-        assert result.used_chunk_ids == []
+        with pytest.raises(GenerationError) as error:
+            gen.generate("pregunta", [self._make_chunk("c1")])
+        assert error.value.code == "reference_not_found"
 
 
 # ---------------------------------------------------------------------------
@@ -650,13 +651,13 @@ class TestQueryEndpoint:
 
         # Verificar campos obligatorios del contrato
         assert "answer" in data
-        assert "version_id" in data
+        assert "version_id" not in data
         assert "document_name" in data
         assert "citations" in data
         assert "abstained" in data
         assert "abstention_reason" in data
         assert "disclaimer" in data
-        assert "trace_id" in data
+        assert "trace_id" not in data
         assert "latency_ms" in data
         assert isinstance(data["citations"], list)
         assert data["answered_parts"] == data["unanswered_parts"] == []

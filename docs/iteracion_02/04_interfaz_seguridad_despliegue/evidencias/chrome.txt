@@ -1,0 +1,6 @@
+Chat inicial y aviso en viewport 360
+Chat inicial y aviso en viewport 390
+Chat inicial y aviso en viewport 768
+Chat inicial y aviso en viewport 1440
+FAQ reemplazada, foco en campo, un solo envío con Enter y evidencia abierta con teclado. Respuesta real reproducida.
+Chrome HTTPS: login, panel, recarga, ancho móvil y cierre de sesión.

@@ -171,7 +171,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onClick={onOpenUploadModal}
             leftIcon={<Plus className="w-4 h-4" />}
           >
-            Cargar PDF Normativo
+            Cargar documento
           </Button>
 
           <Button
@@ -197,17 +197,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
         {/* Versión Activa / Corpus Activo */}
         <div className="col-span-2 bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Reglamento en Producción</span>
+            <span>Reglamento habilitado para consultas</span>
           </div>
           {stats?.active_version ? (
             <div>
-              <div className="text-base sm:text-lg font-bold text-slate-900 truncate">
+              <div className="text-base sm:text-lg font-bold text-slate-900 [overflow-wrap:anywhere]">
                 {stats.active_version.nombre}
               </div>
-              <div className="text-xs text-slate-500 mt-1 flex items-center gap-2">
-                <span className="font-mono bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
+              <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
+                <span className="font-mono [overflow-wrap:anywhere] bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
                   {stats.active_version.id}
                 </span>
                 <span>•</span>
@@ -229,7 +229,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Total Versiones */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
             <Layers className="w-4 h-4 text-blue-600" />
             <span>Versiones</span>
           </div>
@@ -241,19 +241,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Chunks Totales */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
             <Database className="w-4 h-4 text-uts-green-700" />
-            <span>Chunks Vectoriales</span>
+            <span>Fragmentos del corpus</span>
           </div>
           <div className="text-2xl font-bold text-slate-900">
-            {stats?.active_chunks ?? stats?.total_chunks ?? '—'}
+            {stats?.active_chunks ?? '—'}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">Fragmentos del corpus activo</div>
+          <div className="text-[11px] text-slate-500 mt-1">Activos para consultas</div>
+        </div>
+
+        {/* Fragmentos almacenados, incluidas versiones históricas */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+          <div className="text-xs font-semibold text-slate-600">Fragmentos almacenados</div>
+          <div className="text-2xl font-bold text-slate-900">{stats?.total_chunks ?? '—'}</div>
         </div>
 
         {/* Consultas Trazadas */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
             <History className="w-4 h-4 text-purple-600" />
             <span>Trazas de Consulta</span>
           </div>
@@ -265,7 +271,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Familias */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
             <FileCheck className="w-4 h-4 text-uts-green-700" />
             <span>Familias</span>
           </div>
@@ -357,7 +363,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="font-bold text-slate-900 text-sm">{cat.nombre}</span>
-                      <div className="text-[11px] font-mono text-slate-400">{cat.id}</div>
+                      <div className="text-[11px] font-mono [overflow-wrap:anywhere] text-slate-600">{cat.id}</div>
                     </div>
                     <span className="text-[10px] font-semibold bg-slate-200 text-slate-700 px-2 py-0.5 rounded">
                       {cat.estado}
@@ -378,7 +384,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <span className="font-semibold text-slate-800">{f.codigo}</span>
                             <span className="text-slate-500 ml-1.5 truncate">{f.nombre}</span>
                           </div>
-                          <span className="text-[10px] font-mono text-slate-400">{f.id}</span>
+                          <span className="text-[10px] font-mono [overflow-wrap:anywhere] text-slate-600">{f.id}</span>
                         </div>
                         <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
                           <span className="text-slate-500 font-medium">Perfil:</span>

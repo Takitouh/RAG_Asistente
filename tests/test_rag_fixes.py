@@ -29,6 +29,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from normativa.api.main import app
+from normativa.config import settings
 from normativa.corpus import db
 from normativa.corpus.models import DocumentMetadata, NormativeChunk, NormativeVersion, ProcessingStatus
 from normativa.generation.generator import GenerationResult, NormativeGenerator
@@ -625,12 +626,13 @@ def test_15_contextual_expansion_never_incorporates_other_version(test_db: Path)
         assert "v_2021" not in c.chunk_id
 
 
-def test_16_contracts_remain_compatible_with_react(test_db: Path):
+def test_16_contracts_remain_compatible_with_react(test_db: Path, monkeypatch):
     """16. El endpoint /api/query conserva y amplía el contrato esperado por React."""
     from normativa.api.admin import get_corpus_service
     from normativa.corpus.service import CorpusService
 
     service = CorpusService(db_path=test_db)
+    monkeypatch.setattr(settings, "SQLITE_PATH", str(test_db))
     app.dependency_overrides[get_corpus_service] = lambda: service
 
     with TestClient(app) as client:
@@ -647,3 +649,5 @@ def test_16_contracts_remain_compatible_with_react(test_db: Path):
         assert not data["abstained"]
 
     app.dependency_overrides.clear()
+    with db.get_connection(test_db) as conn:
+        assert conn.execute("SELECT count(*) FROM traces WHERE query = 'Hola'").fetchone()[0] == 1

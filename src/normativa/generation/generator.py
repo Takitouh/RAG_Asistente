@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Literal
@@ -11,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from normativa.config import Settings, settings
+from normativa.generation.natural_cited import FORMAT_PROMPT, parse_natural_cited
 from normativa.generation.providers import (
     GenerationCompletion, GenerationError, GenerationRequest, GenerationTimeout, LLMProvider, get_llm_provider,
 )
@@ -81,13 +83,15 @@ class GenerationResult(BaseModel):
         if self.abstained:
             if self.answer or self.used_chunk_ids or self.unanswered_parts or not self.abstention_reason:
                 raise ValueError("La abstención requiere un motivo y carece de afirmaciones y citas.")
-        elif (
-            not self.answer or not self.used_chunk_ids or self.abstention_reason is not None
-            or (self.status == ResponseStatus.PARTIAL) != bool(self.unanswered_parts)
-            or any(not item for item in self.unanswered_parts)
-            or len(set(self.used_chunk_ids)) != len(self.used_chunk_ids)
-        ):
-            raise ValueError("La respuesta requiere texto y referencias de evidencia.")
+        else:
+            if not self.answer or not self.used_chunk_ids or self.abstention_reason is not None:
+                raise ValueError("Una respuesta requiere texto, referencias y motivo de abstención nulo.")
+            if (self.status == ResponseStatus.PARTIAL) != bool(self.unanswered_parts):
+                raise ValueError("La lista de pendientes debe corresponder al estado parcial.")
+            if any(not item.strip() for item in self.unanswered_parts):
+                raise ValueError("Un pendiente está vacío.")
+            if len(set(self.used_chunk_ids)) != len(self.used_chunk_ids):
+                raise ValueError("Hay referencias repetidas.")
         return self
 
     @property
@@ -110,7 +114,66 @@ class GenerationResult(BaseModel):
         return cls(status=ResponseStatus.INSUFFICIENT, answer="", used_chunk_ids=[], abstention_reason=reason, unanswered_parts=[])
 
 
+class _NaturalCitedResult(GenerationResult):
+    @property
+    def public_answer(self) -> str:
+        if self.unanswered_parts:
+            return f"{self.answer}\n\nSin respaldo documental: {self.unanswered_parts[0]}"
+        return self.answer
+
+
 _SCHEMA = GenerationResult.model_json_schema()
+
+_CORRECTED_PROMPT = """Clasifica la consulta antes de redactar. Primero decide si pertenece al ámbito de trabajo de grado.
+Si es completamente ajena, usa out_of_scope aunque haya fragmentos recuperados.
+Si pertenece al ámbito pero ningún punto tiene respaldo, usa insufficient_evidence.
+Para ambos estados de abstención escribe answer="", used_chunk_ids=[], unanswered_parts=[]
+y un breve abstention_reason. Los fragmentos recuperados por sí solos no son citas.
+Usa partial únicamente si puedes dar una respuesta respaldada y queda al menos un punto solicitado
+sin respaldo. Escribe los pendientes como preguntas breves, sin afirmaciones. Una premisa
+falsa corregida ya está resuelta. Con todos los puntos resueltos usa complete y unanswered_parts=[].
+Para complete y partial escribe answer y sus REF en used_chunk_ids y abstention_reason=null.
+
+""" + _SYSTEM_PROMPT.split("Devuelve JSON", 1)[0] + """Devuelve únicamente el objeto JSON del esquema con sus cinco campos. Usa solo REF de la evidencia
+en used_chunk_ids. No cites evidencia que no respalde una afirmación. Mantén vacíos los campos
+indicados para cada estado.
+"""
+
+_COMPACT_PROMPT = _SYSTEM_PROMPT.split("Devuelve JSON", 1)[0] + """\
+Devuelve JSON con el esquema indicado. Usa answered si algún punto tiene respaldo. En answer escribe
+los hechos respaldados. En unanswered_parts enumera solo los puntos solicitados que quedan sin
+respaldo, sin repetir lo ya respondido. Las referencias REF van solo en used_chunk_ids y vinculan
+la respuesta a su evidencia. Si ningún punto puede responderse, usa insufficient_evidence,
+o out_of_scope si toda la consulta es ajena a trabajo de grado. Deja answer y ambas listas vacíos.
+"""
+
+
+class CompactResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    outcome: Literal["answered", "insufficient_evidence", "out_of_scope"]
+    answer: str
+    used_chunk_ids: list[str]
+    unanswered_parts: list[str]
+
+    def to_legacy(self) -> GenerationResult:
+        values = self.model_dump(exclude={"outcome"})
+        if self.outcome == "answered":
+            status = ResponseStatus.PARTIAL if self.unanswered_parts else ResponseStatus.COMPLETE
+            return GenerationResult(status=status, abstention_reason=None, **values)
+        reason = (
+            "La consulta está fuera del alcance de trabajo de grado."
+            if self.outcome == "out_of_scope" else "La evidencia disponible no permite responder la consulta."
+        )
+        return GenerationResult(status=self.outcome, abstention_reason=reason, **values)
+
+
+_COMPACT_SCHEMA = CompactResult.model_json_schema()
+_ALIAS = re.compile(r"\bREF-\d+\b", re.I)
+
+
+def _reject_json_constant(name: str) -> None:
+    raise ValueError(f"Constante JSON no válida: {name}")
+
 
 
 @dataclass
@@ -123,10 +186,16 @@ class ContextSelection:
 
 
 def _record_usage(metrics: dict, completion: GenerationCompletion) -> None:
-    metrics.update(
-        input_tokens=completion.input_tokens, output_tokens=completion.output_tokens,
-        done_reason=completion.done_reason,
-    )
+    metrics.update({key: value for key, value in {
+        "input_tokens": completion.input_tokens, "output_tokens": completion.output_tokens,
+        "done_reason": completion.done_reason,
+    }.items() if value is not None})
+    if completion.provider_metrics:
+        metrics["ollama_metrics"] = completion.provider_metrics
+        duration = completion.provider_metrics.get("eval_duration")
+        output = completion.provider_metrics.get("eval_count")
+        if duration and output is not None:
+            metrics["derived_metrics"] = {"output_tokens_per_second": output * 1e9 / duration}
 
 
 def context_references(chunks: list[RetrievedChunk]) -> dict[str, RetrievedChunk]:
@@ -136,15 +205,40 @@ def context_references(chunks: list[RetrievedChunk]) -> dict[str, RetrievedChunk
 class NormativeGenerator:
     def __init__(
         self, provider: LLMProvider | None = None, config: Settings = settings,
-        system_prompt: str = _SYSTEM_PROMPT, capture_request: bool = False,
+        system_prompt: str | None = None, capture_request: bool = False,
     ) -> None:
         if config.RAG_OUTPUT_TOKENS + config.RAG_TEMPLATE_RESERVE_TOKENS >= config.RAG_CONTEXT_TOKENS:
             raise ValueError("La reserva de salida y plantilla debe ser menor que la ventana.")
         self._provider = provider
         self._config = config
-        self.system_prompt = system_prompt
-        self.prompt_id = hashlib.sha256(system_prompt.encode()).hexdigest()
+        self.contract = config.RAG_GENERATION_CONTRACT
+        self._compact = self.contract == "compact"
+        self._natural = self.contract == "natural_cited"
+        if self._natural and (config.RAG_VERIFICATION_ENABLED or config.LLM_THINKING == "on"
+                              or config.LLM_MODEL == "qwen3:8b" and config.LLM_THINKING != "off"):
+            raise ValueError("natural_cited requiere una inferencia y Thinking desactivado para Qwen3.")
+        self._schema = None if self._natural else _COMPACT_SCHEMA if self._compact else _SCHEMA
+        self.system_prompt = system_prompt if system_prompt is not None else {
+            "legacy": _SYSTEM_PROMPT, "compact": _COMPACT_PROMPT, "corrected": _CORRECTED_PROMPT,
+            "natural_cited": _SYSTEM_PROMPT.split("Devuelve JSON", 1)[0] + FORMAT_PROMPT,
+        }[self.contract]
+        self.prompt_id = hashlib.sha256(self.system_prompt.encode()).hexdigest()
         self._capture_request = capture_request
+
+    @property
+    def verification_enabled(self) -> bool:
+        return self._config.RAG_VERIFICATION_ENABLED
+
+    def verify(
+        self, query: str, chunks: list[RetrievedChunk], preliminary: GenerationResult,
+        timings: dict[str, float], metrics: dict, incomplete_units: set[tuple],
+    ) -> GenerationResult:
+        from normativa.generation.verifier import verify_response
+
+        context = self._prompt(query, chunks, incomplete_units)
+        return verify_response(
+            self._config, self.provider, context, chunks, preliminary, timings, metrics, self._capture_request,
+        )
 
     @property
     def provider(self) -> LLMProvider:
@@ -175,7 +269,10 @@ class NormativeGenerator:
         method, count = token_counter(self._config, self.provider.provider_name)
         # format se transmite como gramática aparte. Reservarlo explícitamente
         # en el modo optimizado, además del margen para la plantilla de chat.
-        schema = count(json.dumps(_SCHEMA, separators=(",", ":"))) if method == "qwen2_bpe" else 0
+        schema = (
+            count(json.dumps(self._schema, separators=(",", ":")))
+            if method == "qwen2_bpe" and self._schema is not None else 0
+        )
         fixed = count(self.system_prompt) + schema
         return method, count, fixed, schema
 
@@ -206,6 +303,7 @@ class NormativeGenerator:
     def generate(
         self, query: str, retrieved_chunks: list[RetrievedChunk], timings: dict[str, float] | None = None,
         metrics: dict | None = None, incomplete_units: set[tuple] | None = None,
+        registered_references: Callable[[set[str]], set[str]] | None = None,
     ) -> GenerationResult:
         if not retrieved_chunks:
             return GenerationResult.insufficient("No hay evidencia verificable para la consulta.")
@@ -218,13 +316,14 @@ class NormativeGenerator:
         input_bytes = len(self.system_prompt.encode()) + len(prompt.encode())
         estimated = fixed + count(prompt)
         if estimated > self.input_selection_limit:
-            raise GenerationError("La entrada supera la cota segura de contexto.")
+            raise GenerationError("La entrada supera la cota segura de contexto.", code="token_budget")
         request = GenerationRequest(
-            system=self.system_prompt, prompt=prompt, schema=_SCHEMA,
+            system=self.system_prompt, prompt=prompt, schema=self._schema,
             context_tokens=self._config.RAG_CONTEXT_TOKENS, output_tokens=self._config.RAG_OUTPUT_TOKENS,
+            capture=metrics if self._capture_request else None,
         )
         metrics.update(
-            input_characters=len(self.system_prompt) + len(prompt), input_utf8_bytes=input_bytes,
+            contract=self.contract, input_characters=len(self.system_prompt) + len(prompt), input_utf8_bytes=input_bytes,
             prompt_id=self.prompt_id, estimation_method=method, estimated_message_tokens=estimated - schema,
             estimated_input_tokens=estimated + self._config.RAG_TEMPLATE_RESERVE_TOKENS,
             reserved_schema_tokens=schema, reserved_template_tokens=self._config.RAG_TEMPLATE_RESERVE_TOKENS,
@@ -235,45 +334,145 @@ class NormativeGenerator:
         )
         if method == "utf8_upper_bound":
             metrics["input_budget_bytes"] = self.input_selection_limit
-        if self._capture_request:
-            metrics["request"] = request.ollama_payload(self.provider.model_name)
-        with elapsed(timings, "generation_ms"):
-            try:
-                completion = self.provider.complete(request)
-            except GenerationError as exc:
-                if exc.completion is not None:
-                    _record_usage(metrics, exc.completion)
-                raise
-            except TimeoutError as exc:
-                raise GenerationTimeout("El proveedor agotó el tiempo de espera.") from exc
-            except Exception as exc:
-                raise GenerationError("Falló el proveedor generativo.") from exc
-
-        if isinstance(completion, GenerationCompletion):
-            _record_usage(metrics, completion)
-            raw = completion.text
-        else:
-            raw = completion
+        raw = complete_request(self.provider, request, timings, metrics, "generation_ms")
         with elapsed(timings, "validation_ms"):
+            if self._natural:
+                natural = parse_natural_cited(raw, context_references(retrieved_chunks), metrics)
+                result = _NaturalCitedResult(
+                    status=natural.status, answer=natural.answer, used_chunk_ids=natural.chunk_ids,
+                    abstention_reason=natural.reason, unanswered_parts=natural.pending,
+                )
+                metrics["verified_chunk_ids"] = result.used_chunk_ids
+                if self._capture_request:
+                    metrics["processed"] = result.model_dump(mode="json")
+                metrics["validation"] = {"accepted": True}
+                return result
+            parsed = parse_output(raw, metrics, self._capture_request, "outcome" if self._compact else "status")
+            if self.contract == "corrected" and isinstance(parsed, dict):
+                parsed = normalize_abstention(parsed, query, metrics)
             try:
-                result = GenerationResult.model_validate_json(raw)
-                references = context_references(retrieved_chunks)
-                used = set(result.used_chunk_ids)
-                # Quitar únicamente marcas en prosa que ya están en las citas válidas.
-                answer = _INLINE_REFERENCES.sub(
-                    lambda match: "" if set(re.split(r"\s*,\s*", match[1].upper())) <= used else match[0],
-                    result.answer,
-                ).strip()
-                if (
-                    used <= references.keys() and (answer or result.abstained)
-                    and not any(_INTERNAL_LABEL.search(text) for text in (
-                        answer, *result.unanswered_parts, result.abstention_reason or "",
-                    ))
-                ):
-                    return result.model_copy(update={
-                        "answer": answer,
-                        "used_chunk_ids": [references[alias].chunk_id for alias in result.used_chunk_ids],
-                    })
-            except ValidationError:
-                pass
-            return GenerationResult.insufficient("No se pudo validar la estructura o las referencias de la respuesta.")
+                result = (
+                    CompactResult.model_validate(parsed).to_legacy()
+                    if self._compact else GenerationResult.model_validate(parsed)
+                )
+            except ValidationError as exc:
+                raise contract_error(exc) from exc
+            return resolve_references(result, retrieved_chunks, metrics, registered_references)
+
+
+def complete_request(
+    provider: LLMProvider, request: GenerationRequest, timings: dict[str, float], metrics: dict, clock: str,
+) -> str:
+    capture = request.capture is not None
+    if capture:
+        metrics["request"] = request.ollama_payload(provider.model_name)
+    with elapsed(timings, clock):
+        try:
+            completion = provider.complete(request)
+        except GenerationError as exc:
+            if exc.completion is not None:
+                _record_usage(metrics, exc.completion)
+                if capture:
+                    metrics["raw_content"] = exc.completion.text
+            raise
+        except TimeoutError as exc:
+            raise GenerationTimeout("El proveedor agotó el tiempo de espera.", code="timeout") from exc
+        except Exception as exc:
+            raise GenerationError("Falló el proveedor generativo.", code="provider_internal") from exc
+
+    if isinstance(completion, GenerationCompletion):
+        _record_usage(metrics, completion)
+        raw = completion.text
+    else:
+        raw = completion
+    if capture:
+        metrics["raw_content"] = raw
+    return raw
+
+
+def parse_output(raw: str, metrics: dict, capture: bool, status_field: str) -> object:
+    try:
+        parsed = json.loads(raw, parse_constant=_reject_json_constant)
+    except (ValueError, TypeError) as exc:
+        detail = f" (línea {exc.lineno}, columna {exc.colno})" if isinstance(exc, json.JSONDecodeError) else ""
+        raise GenerationError(f"La salida no es JSON válido{detail}.", code="invalid_json") from exc
+    if capture:
+        metrics["parsed_json"] = parsed
+        if isinstance(parsed, dict):
+            metrics["declared_status"] = parsed.get(status_field)
+            metrics["declared_references"] = parsed.get("used_chunk_ids")
+    return parsed
+
+
+def contract_error(exc: ValidationError) -> GenerationError:
+    errors = exc.errors(include_input=False, include_url=False)
+    coherence = next((item for item in errors if item["type"] == "value_error"), None)
+    if coherence:
+        location = ".".join(map(str, coherence["loc"]))
+        reason = str(coherence["ctx"]["error"])
+        return GenerationError(f"{location}: {reason}" if location else reason, code="field_incoherence")
+    details = ", ".join(
+        f"{'.'.join(map(str, item['loc'])) or 'raíz'} ({item['type']})"
+        for item in errors if item["type"] != "extra_forbidden"
+    )
+    extra = any(item["type"] == "extra_forbidden" for item in errors)
+    violations = ", ".join(filter(None, (details, "campos adicionales" if extra else "")))
+    return GenerationError(f"Incumplimiento del esquema: {violations}.", code="schema_violation")
+
+def normalize_abstention(parsed: dict, query: str, metrics: dict) -> dict:
+    pending = parsed.get("unanswered_parts")
+    if (
+        parsed.get("status") in ("insufficient_evidence", "out_of_scope")
+        and parsed.get("answer") == "" and parsed.get("used_chunk_ids") == []
+        and isinstance(pending, list) and len(pending) == 1 and isinstance(pending[0], str)
+        and " ".join(pending[0].casefold().split()) == " ".join(query.casefold().split())
+    ):
+        metrics["normalizations"] = ["remove_exact_query_echo_in_abstention"]
+        return {**parsed, "unanswered_parts": []}
+    return parsed
+
+
+def resolve_references(
+    result: GenerationResult, retrieved_chunks: list[RetrievedChunk], metrics: dict,
+    registered_references: Callable[[set[str]], set[str]] | None = None,
+) -> GenerationResult:
+    references = context_references(retrieved_chunks)
+    used = set(result.used_chunk_ids)
+    invalid = used - references.keys()
+    if invalid:
+        existing = {ref for ref in invalid if _ALIAS.fullmatch(ref)}
+        unknown = invalid - existing
+        if unknown:
+            if unknown & {chunk.chunk_id for chunk in retrieved_chunks}:
+                raise GenerationError("Se usó un ID de chunk en lugar de su referencia REF.",
+                                      code="reference_placement")
+            if registered_references and (unresolved := unknown - existing):
+                existing.update(registered_references(unresolved))
+        metrics["reference_validation"] = {
+            "outside_authorized_context_count": len(existing),
+            "nonexistent_or_unrecognized_count": len(invalid - existing),
+        }
+        raise GenerationError(
+            "Hay referencias inexistentes o no reconocidas." if invalid - existing else
+            "Hay referencias fuera del contexto autorizado.",
+            code="reference_not_found" if invalid - existing else "reference_outside_context",
+        )
+    answer = _INLINE_REFERENCES.sub(
+        lambda match: "" if set(re.split(r"\s*,\s*", match[1].upper())) <= used else match[0],
+        result.answer,
+    ).strip()
+    visible = (answer, *result.unanswered_parts, result.abstention_reason or "")
+    misplaced = {alias.upper() for part in visible for alias in _ALIAS.findall(part)}
+    if misplaced:
+        raise GenerationError(
+            "Hay referencias en la prosa fuera del contexto autorizado."
+            if misplaced - references.keys() else "Hay referencias en un campo de texto.",
+            code="reference_outside_context" if misplaced - references.keys() else "reference_placement",
+        )
+    if (not answer and not result.abstained) or any(_INTERNAL_LABEL.search(part) for part in visible):
+        raise GenerationError("La respuesta está vacía o contiene rótulos internos.", code="field_incoherence")
+    metrics["validation"] = {"accepted": True}
+    return result.model_copy(update={
+        "answer": answer,
+        "used_chunk_ids": [references[alias].chunk_id for alias in result.used_chunk_ids],
+    })

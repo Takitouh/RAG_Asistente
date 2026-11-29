@@ -373,7 +373,7 @@ def test_12_api_input_validation_and_security(tmp_path: Path, monkeypatch: pytes
     # 12.1 Sin autenticación en endpoint admin -> 401
     res_no_auth = client.post("/api/admin/documents")
     assert res_no_auth.status_code == 401
-    assert "Credencial administrativa" in res_no_auth.json()["detail"]
+    assert "sesión administrativa" in res_no_auth.json()["detail"]
 
     # 12.2 Con credencial errónea -> 401
     res_bad_auth = client.post(

@@ -108,7 +108,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block font-medium">Vigencia</span>
+              <span className="text-slate-400 block font-medium">Vigencia institucional declarada</span>
               <span className="font-semibold text-slate-800">{version.estado_vigencia || 'Sin definir'}</span>
             </div>
             <div>

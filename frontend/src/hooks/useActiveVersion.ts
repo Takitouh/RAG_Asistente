@@ -1,26 +1,26 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { NormativeVersion } from '../types';
+import { PublicVersion } from '../types';
 import { getActiveVersion } from '../api/query';
 
 export function useActiveVersion() {
-  const [activeVersion, setActiveVersion] = useState<NormativeVersion | null>(null);
+  const [activeVersion, setActiveVersion] = useState<PublicVersion | null>(null);
   const [hasActiveVersion, setHasActiveVersion] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [versionChangedWarning, setVersionChangedWarning] = useState<string | null>(null);
 
-  const previousVersionIdRef = useRef<string | null>(null);
+  const previousCorpusRef = useRef<string | null>(null);
 
   const fetchVersion = useCallback(async () => {
     try {
       const data = await getActiveVersion();
       const current = data.active_version;
-      const currentId = current?.id || null;
+      const corpusSignature = JSON.stringify(data.active_corpus ?? (current ? [current] : []));
 
       // Detectar cambio de versión si ya teníamos una cargada
       if (
-        previousVersionIdRef.current !== null &&
-        previousVersionIdRef.current !== currentId
+        previousCorpusRef.current !== null &&
+        previousCorpusRef.current !== corpusSignature
       ) {
         if (current) {
           setVersionChangedWarning(
@@ -33,12 +33,13 @@ export function useActiveVersion() {
         }
       }
 
-      previousVersionIdRef.current = currentId;
+      previousCorpusRef.current = corpusSignature;
       setActiveVersion(current);
       setHasActiveVersion(data.has_active_version);
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Error al consultar la versión activa.');
+    } catch {
+      setHasActiveVersion(false);
+      setError('No se pudo comprobar el corpus disponible.');
     } finally {
       setIsLoading(false);
     }

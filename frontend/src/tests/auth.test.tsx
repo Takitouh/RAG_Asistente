@@ -45,9 +45,11 @@ describe('Admin Authentication & Session Regression Tests', () => {
 
     // Default mock for public version
     vi.spyOn(queryApi, 'getActiveVersion').mockResolvedValue({
-      active_version: mockActiveVersion,
+      active_version: {
+        nombre: mockActiveVersion.nombre, codigo: 'RTG', tipo: 'Reglamento',
+        version_institucional: '2019', acuerdo: '01-002',
+      },
       has_active_version: true,
-      message: 'Versión activa ok',
     });
 
     // Default stats & versions mocks
@@ -61,7 +63,6 @@ describe('Admin Authentication & Session Regression Tests', () => {
     const loginSpy = vi.spyOn(adminApi, 'loginAdmin').mockResolvedValue({
       success: true,
       message: 'Autenticación exitosa',
-      token: 'dev-admin-secret-key',
     });
 
     render(
@@ -76,14 +77,14 @@ describe('Admin Authentication & Session Regression Tests', () => {
     });
 
     const input = screen.getByLabelText(/clave de administración/i);
-    fireEvent.change(input, { target: { value: 'dev-admin-secret-key' } });
+    fireEvent.change(input, { target: { value: 'entrada-de-prueba' } });
 
     const submitBtn = screen.getByRole('button', { name: /iniciar sesión/i });
     fireEvent.click(submitBtn);
 
     // Debe invocar loginAdmin y navegar al panel
     await waitFor(() => {
-      expect(loginSpy).toHaveBeenCalledWith('dev-admin-secret-key');
+      expect(loginSpy).toHaveBeenCalledWith('entrada-de-prueba');
       expect(screen.getByText('Panel de Administración del Corpus Normativo')).toBeInTheDocument();
     });
 

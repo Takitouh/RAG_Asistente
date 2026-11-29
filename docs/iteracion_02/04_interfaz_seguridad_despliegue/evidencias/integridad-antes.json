@@ -1,0 +1,37 @@
+{
+  "sqlite_sha256": "5b6743328656f1e8f7a005194f4f434dc1a4f6effae48c2057ad7322e023da66",
+  "colecciones": {
+    "normativa": {
+      "puntos": 565,
+      "sha256": "35dcc030806dbb9659ac285b4c36092bcb9dbc642f893bb8ffcad42586f4e63f"
+    },
+    "normativa_exp_contextual": {
+      "puntos": 565,
+      "sha256": "ea6ec588935c5c001bf2dbdbcaccaded975f0faf6349a5f42526d13ab859f9ba"
+    }
+  },
+  "versiones": 13,
+  "versiones_activas": 12,
+  "chunks": 565,
+  "chunks_activos": 384,
+  "trazas": 259,
+  "sqlite_integrity": "ok",
+  "claves_foraneas_validas": true,
+  "reglamentos": [
+    [
+      2019,
+      "01-021",
+      0,
+      181
+    ],
+    [
+      2021,
+      "01-026",
+      1,
+      210
+    ]
+  ],
+  "pdf_2021_sha_coincide": true,
+  "articulos_2021": 74,
+  "entradas_con_hash_pdf_2021": 1
+}

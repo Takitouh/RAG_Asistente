@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, Menu, X, Settings, MessageSquare } from 'lucide-react';
-import { NormativeVersion } from '../../types';
+import { PublicVersion } from '../../types';
 
 interface NavbarProps {
-  activeVersion?: NormativeVersion | null;
+  activeVersion?: PublicVersion | null;
   isLoadingVersion?: boolean;
 }
 
@@ -37,7 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeVersion, isLoadingVersion 
           </Link>
 
           {/* Indicador de Versión Activa y Navegación Desktop */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             {isLoadingVersion ? (
               <span className="text-[11px] text-slate-400">Consultando reglamento...</span>
             ) : activeVersion ? (
@@ -46,8 +46,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeVersion, isLoadingVersion 
                 <span className="font-medium text-slate-700 truncate max-w-[240px]">
                   {activeVersion.nombre}
                 </span>
-                {activeVersion.anio && (
-                  <span className="text-slate-400 text-[11px]">({activeVersion.anio})</span>
+                {activeVersion.version_institucional && (
+                  <span className="text-slate-400 text-[11px]">({activeVersion.version_institucional})</span>
                 )}
               </div>
             ) : null}
@@ -79,11 +79,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeVersion, isLoadingVersion 
           </div>
 
           {/* Botón Menú Móvil */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-2">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-              aria-label="Abrir menú"
+              aria-label="Menú principal"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -93,13 +95,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeVersion, isLoadingVersion 
 
       {/* Menú Móvil Desplegable */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-4 space-y-3">
+        <div id="mobile-navigation" className="lg:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-4 space-y-3">
           {activeVersion && (
             <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
               <span className="font-medium text-slate-700 truncate">{activeVersion.nombre}</span>
-              {activeVersion.anio && (
-                <span className="text-slate-400 text-[11px]">({activeVersion.anio})</span>
+              {activeVersion.version_institucional && (
+                <span className="text-slate-400 text-[11px]">({activeVersion.version_institucional})</span>
               )}
             </div>
           )}

@@ -1,0 +1,1 @@
+Validador original=0. Validador contextual=0. Huella final=0. Comparación binaria=0.

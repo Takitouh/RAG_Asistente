@@ -5,30 +5,16 @@ import { ChatInput } from '../components/chat/ChatInput';
 import { CitationCard } from '../components/citations/CitationCard';
 import { ChatMessage } from '../components/chat/ChatMessage';
 import { AbstentionAlert } from '../components/chat/AbstentionAlert';
-import { ChatMessageItem, Citation, NormativeVersion } from '../types';
+import { ChatMessageItem, Citation, PublicVersion } from '../types';
 
-const mockActiveVersion: NormativeVersion = {
-  id: 'uts_tg_2019',
-  document_id: 'doc_1',
-  nombre: 'Reglamento de Trabajo de Grado 2019',
-  numero_acuerdo: 'Acuerdo 01-002',
-  anio: 2019,
-  fecha_expedicion: '2019-03-15',
-  estado_vigencia: 'Vigente',
-  status: 'PROCESADO',
-  status_message: 'Indexado exitosamente',
-  is_active: true,
-  created_at: '2026-01-01T00:00:00Z',
-  updated_at: '2026-01-01T00:00:00Z',
-  activated_at: '2026-01-01T00:00:00Z',
-  report_json: null,
-  chunks_count: 181,
+const mockActiveVersion: PublicVersion = {
+  nombre: 'Reglamento de Trabajo de Grado 2019', codigo: 'RTG', tipo: 'Reglamento',
+  version_institucional: '2019', acuerdo: '01-002',
 };
 
 const mockCitation: Citation = {
-  chunk_id: 'chk_101',
-  version_id: 'uts_tg_2019',
-  document_id: 'doc_1',
+  codigo: 'RTG', tipo: 'Reglamento', version_institucional: '2019', acuerdo: '01-002',
+  pdf_url: `/api/documents/${'a'.repeat(64)}#page=12`,
   document_name: 'reglamento_trabajo_grado.pdf',
   capitulo_numero: 2,
   capitulo_romano: 'II',
@@ -82,7 +68,7 @@ describe('Chat Components & RAG Flow Tests', () => {
     const textarea = screen.getByLabelText(/campo de pregunta sobre el reglamento/i);
     const sendButton = screen.getByLabelText(/enviar pregunta/i);
 
-    expect(textarea).toBeDisabled();
+    expect(textarea).toHaveAttribute("readonly");
     expect(sendButton).toBeDisabled();
   });
 
@@ -102,14 +88,13 @@ describe('Chat Components & RAG Flow Tests', () => {
       sender: 'assistant',
       text: 'Respuesta sustentada con la normativa UTS.',
       timestamp: new Date().toISOString(),
-      version_id: 'uts_tg_2019',
       document_name: 'Reglamento 2019',
       latency_ms: 1200,
     };
 
     rerender(<ChatMessage message={asstMsg} />);
     expect(screen.getByText('Respuesta sustentada con la normativa UTS.')).toBeInTheDocument();
-    expect(screen.getByText(/Reglamento: Reglamento 2019/i)).toBeInTheDocument();
+    expect(screen.getByText(/Reglamento 2019/i)).toBeInTheDocument();
     expect(screen.getByText('1.20s')).toBeInTheDocument();
   });
 
@@ -123,26 +108,39 @@ describe('Chat Components & RAG Flow Tests', () => {
       unanswered_parts: ['La evidencia no especifica el horario.'],
     }} />);
 
-    expect(screen.getByText(/La evidencia no especifica el horario/i)).toBeInTheDocument();
-    expect(screen.queryByText('Información pendiente')).not.toBeInTheDocument();
+    expect(screen.getAllByText(/La evidencia no especifica el horario/i)).toHaveLength(2);
+    expect(screen.getByText('Información pendiente')).toBeVisible();
   });
 
   it('4. CitationCard: muestra metadatos normativos y expande fragmento de evidencia', async () => {
     render(<CitationCard citation={mockCitation} index={0} />);
 
     // Verifica que se muestre el resumen de ubicación
-    expect(screen.getByText(/Capítulo II • Art\. 14 • Parágrafo 1/i)).toBeInTheDocument();
-    expect(screen.getByText(/Pág\. 12/i)).toBeInTheDocument();
+    expect(screen.getByText(/Capítulo II, Artículo 14, Parágrafo 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/Página física del PDF 12/i)).toBeInTheDocument();
 
     // El fragmento no está visible antes de expandir
-    expect(screen.queryByText(/Las modalidades aprobadas de trabajo de grado/i)).not.toBeInTheDocument();
+    expect(document.querySelector("details")).not.toHaveAttribute("open");
 
     // Clic en la tarjeta para expandir
-    fireEvent.click(screen.getByText(/Capítulo II • Art\. 14 • Parágrafo 1/i));
+    fireEvent.click(screen.getByText(/Ver el fragmento que respalda la respuesta/i));
+    expect(document.querySelector("details")).toHaveAttribute("open");
 
     // Ahora el texto normativo exacto debe estar presente
     expect(screen.getByText(/Las modalidades aprobadas de trabajo de grado/i)).toBeInTheDocument();
-    expect(screen.getByText(/Texto Normativo Verificado/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /abrir PDF oficial/i })).toHaveAttribute("href", mockCitation.pdf_url);
+  });
+
+  it('representa Markdown básico y deja las etiquetas y enlaces del modelo como texto', () => {
+    render(<ChatMessage message={{
+      id: 'markdown', sender: 'assistant', status: 'complete', timestamp: '2026-01-01T00:00:00Z',
+      text: '**Orientación académica**\n\n- Regla\n- Excepción\n\n<em>texto literal</em> [documento](https://example.invalid)',
+    }} />);
+    expect(screen.getByText('Orientación académica').tagName).toBe('STRONG');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText(/<em>texto literal<\/em>/)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'documento' })).not.toBeInTheDocument();
+    expect(screen.getByText('Respuesta completa')).toBeVisible();
   });
 
   it('5. AbstentionAlert: muestra claramente la abstención por falta de evidencia', () => {
@@ -169,7 +167,7 @@ describe('Chat Components & RAG Flow Tests', () => {
     };
 
     render(<ChatMessage message={errorMsg} />);
-    expect(screen.getByText(/Error Técnico de Comunicación/i)).toBeInTheDocument();
+    expect(screen.getByText(/Error técnico/i)).toBeInTheDocument();
     expect(screen.getByText(/Error al conectar con el servidor backend/i)).toBeInTheDocument();
   });
 

@@ -17,7 +17,7 @@ export const AbstentionAlert: React.FC<AbstentionAlertProps> = ({
       <div className="flex items-start gap-3">
         <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
         <div className="space-y-1.5 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-xs sm:text-sm uppercase tracking-wider text-amber-900">
               Abstención Normativa
             </span>
@@ -28,7 +28,7 @@ export const AbstentionAlert: React.FC<AbstentionAlertProps> = ({
 
           <p className="text-xs sm:text-sm text-amber-800 leading-relaxed">
             {messageText ||
-              'El asistente no encontró evidencia suficiente en el reglamento activo para responder con certeza jurídica a esta consulta.'}
+              'El asistente no encontró evidencia suficiente en las fuentes autorizadas para responder esta consulta.'}
           </p>
 
           {reason && (

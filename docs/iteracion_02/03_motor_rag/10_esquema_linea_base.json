@@ -1,0 +1,54 @@
+{
+  "additionalProperties": false,
+  "description": "Salida del modelo. El backend resuelve las referencias al terminar.",
+  "properties": {
+    "status": {
+      "enum": [
+        "complete",
+        "partial",
+        "insufficient_evidence",
+        "out_of_scope"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "answer": {
+      "title": "Answer",
+      "type": "string"
+    },
+    "used_chunk_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Used Chunk Ids",
+      "type": "array"
+    },
+    "abstention_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Abstention Reason"
+    },
+    "unanswered_parts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unanswered Parts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "status",
+    "answer",
+    "used_chunk_ids",
+    "abstention_reason",
+    "unanswered_parts"
+  ],
+  "title": "GenerationResult",
+  "type": "object"
+}

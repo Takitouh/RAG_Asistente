@@ -20,6 +20,7 @@ data/
 .gitignore
 docs/
 *.md
+!README.md
 !src/**/*.md
 
 # IDE
@@ -36,3 +37,8 @@ docs/
 .env
 .env.*
 docker-compose.yml
+
+# Fuentes documentales y configuración local
+documentos_fuente/
+.agents/
+.codex/

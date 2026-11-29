@@ -1,23 +1,11 @@
-# ============================================================
-# NORMATIVA-TG UTS — Docker Compose de Producción (AWS)
-# ============================================================
-# Levanta los 3 servicios: app (FastAPI+React), Qdrant y Ollama.
-#
-# Uso:
-#   docker compose -f docker-compose.prod.yml up -d
-#
-# Después del primer arranque, descargar los modelos de Ollama:
-#   docker compose -f docker-compose.prod.yml exec ollama ollama pull qwen2.5:7b
-#   docker compose -f docker-compose.prod.yml exec ollama ollama pull bge-m3
-# ============================================================
-
+# Perfil local. Use volúmenes preparados y un proxy HTTPS externo a este archivo.
 services:
   # ---------- App monolítica (FastAPI + React) ----------
   app:
-    image: asistenterag:1.0
-    container_name: normativa-app
+    build: .
+    image: normativa-tg:local
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
     environment:
       - OLLAMA_BASE_URL=http://ollama:11434
       - LLM_MODEL=${LLM_MODEL:-qwen2.5:7b}
@@ -26,7 +14,9 @@ services:
       - QDRANT_COLLECTION=${QDRANT_COLLECTION:-normativa}
       - SQLITE_PATH=/app/data/db/normativa.db
       - DATA_DIR=/app/data
-      - ADMIN_API_KEY=${ADMIN_API_KEY:-cambiar-en-produccion}
+      - APP_ENV=production
+      - PUBLIC_ORIGIN=${PUBLIC_ORIGIN:?Configure el origen HTTPS}
+      - ADMIN_API_KEY=${ADMIN_API_KEY:?Configure la clave administrativa}
     volumes:
       - app_data:/app/data
     depends_on:
@@ -41,7 +31,6 @@ services:
   # ---------- Qdrant (Base de datos vectorial) ----------
   qdrant:
     image: qdrant/qdrant:latest
-    container_name: normativa-qdrant
     volumes:
       - qdrant_data:/qdrant/storage
     healthcheck:
@@ -58,17 +47,8 @@ services:
   # ---------- Ollama (LLM y Embeddings locales) ----------
   ollama:
     image: ollama/ollama:latest
-    container_name: normativa-ollama
     volumes:
       - ollama_data:/root/.ollama
-    # Descomentar si la instancia AWS tiene GPU NVIDIA:
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all
-    #           capabilities: [gpu]
     restart: unless-stopped
     networks:
       - normativa-net

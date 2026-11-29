@@ -1,0 +1,1 @@
+El script incluido reproduce exactamente todos los campos y huellas.

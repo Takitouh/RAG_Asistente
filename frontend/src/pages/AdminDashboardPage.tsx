@@ -74,10 +74,10 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-800">
-              Reglamentos y Versiones Normativas
+              Versiones documentales
             </h2>
             <span className="text-xs text-slate-500">
-              {versions.length} reglamentos en base de datos
+              {versions.length} versiones almacenadas
             </span>
           </div>
 

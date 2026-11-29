@@ -196,7 +196,7 @@ export const VersionList: React.FC<VersionListProps> = ({
                       {/* Versión y Familia */}
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-slate-900">{ver.nombre}</div>
-                        <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                        <div className="text-[11px] font-mono [overflow-wrap:anywhere] text-slate-600 mt-0.5">
                           {ver.id} • <span className="font-sans text-slate-600 font-medium">{ver.family_name || ver.family_id}</span>
                         </div>
                       </td>

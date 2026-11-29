@@ -175,19 +175,19 @@ def test_cambio_de_version_cambia_evidencia_sin_cambiar_codigo(synthetic):
         assert diagnostics["timings_ms"][f"{stage}_ms"] > 0
 
 
-@pytest.mark.parametrize(("reply", "status"), [
-    (_response(["REF-1"], "Diecisiete jornadas.", pending="No consta el horario."), "partial"),
-    (_response([], "", status="out_of_scope"), "out_of_scope"),
-    (_response([], "", status="insufficient_evidence"), "insufficient_evidence"),
-    (_response(["REF-1", "cuerpo-n"], "Incluir una versión no autorizada."), "insufficient_evidence"),
-    (_response(["inventado"], "Referencia inexistente."), "insufficient_evidence"),
-    (_response(["REF-1"], "Diecisiete jornadas. Véase REF-1."), "insufficient_evidence"),
-    (_response(["REF-1"], "Diecisiete jornadas. Campo used_chunk_ids."), "insufficient_evidence"),
-    (_response(["REF-1"], "Diecisiete jornadas (REF-1)."), "complete"),
-    (_response(["REF-1"], "Diecisiete jornadas (REF-99)."), "insufficient_evidence"),
-    ("Texto libre de un proveedor que no respeta el contrato", "insufficient_evidence"),
+@pytest.mark.parametrize(("reply", "status", "error_code"), [
+    (_response(["REF-1"], "Diecisiete jornadas.", pending="No consta el horario."), "partial", None),
+    (_response([], "", status="out_of_scope"), "out_of_scope", None),
+    (_response([], "", status="insufficient_evidence"), "insufficient_evidence", None),
+    (_response(["REF-1", "cuerpo-n"], "Incluir una versión no autorizada."), "technical_error", "reference_outside_context"),
+    (_response(["inventado"], "Referencia inexistente."), "technical_error", "reference_not_found"),
+    (_response(["REF-1"], "Diecisiete jornadas. Véase REF-1."), "technical_error", "reference_placement"),
+    (_response(["REF-1"], "Diecisiete jornadas. Campo used_chunk_ids."), "technical_error", "field_incoherence"),
+    (_response(["REF-1"], "Diecisiete jornadas (REF-1)."), "complete", None),
+    (_response(["REF-1"], "Diecisiete jornadas (REF-99)."), "technical_error", "reference_outside_context"),
+    ("Texto libre de un proveedor que no respeta el contrato", "technical_error", "invalid_json"),
 ])
-def test_contrato_parcial_abstenciones_y_citas_invalidas(synthetic, reply, status):
+def test_contrato_parcial_abstenciones_y_citas_invalidas(synthetic, reply, status, error_code):
     path, retriever = synthetic
     provider = RecordingProvider(reply)
     result = RAGService(db_path=path, retriever=retriever, provider=provider).query("¿Cuánto dura la custodia del prisma?")
@@ -200,9 +200,15 @@ def test_contrato_parcial_abstenciones_y_citas_invalidas(synthetic, reply, statu
     elif status == "complete":
         assert result.answer == "Diecisiete jornadas."
         assert [c.chunk_id for c in result.citations] == ["cuerpo-a"]
+    elif status == "technical_error":
+        assert not result.abstained and not result.citations and result.abstention_reason is None
+        trace = get_trace(result.trace_id, path)
+        assert json.loads(trace.diagnostics_json)["generation"]["validation"]["code"] == error_code
+        assert trace.execution_status == "error"
     else:
         assert result.abstained and result.abstention_reason and not result.citations
         assert not result.answered_parts
+
 
 
 def test_presupuesto_omite_fragmento_entero_y_rechaza_su_cita(synthetic):
@@ -219,7 +225,8 @@ def test_presupuesto_omite_fragmento_entero_y_rechaza_su_cita(synthetic):
     diagnostics = json.loads(trace.diagnostics_json)
     assert diagnostics["retrieval"]["omitted_by_budget"] == ["clausula-a"]
     assert diagnostics["retrieval"]["unverified_chunks"] == ["forma"]
-    assert result.abstained and not result.citations
+    assert result.status == "technical_error" and not result.citations
+    assert diagnostics["generation"]["validation"]["code"] == "reference_outside_context"
 
 
 @pytest.mark.parametrize("error", [TimeoutError("timeout simulado"), RuntimeError("falla simulada")])
@@ -234,7 +241,11 @@ def test_error_tecnico_http_y_traza(synthetic, error):
     assert response.status_code == 503
     result = response.json()
     assert result["status"] == "technical_error" and not result["abstained"]
-    trace = get_trace(result["trace_id"], path)
+    assert "trace_id" not in result
+    with db.get_connection(path) as conn:
+        traces = conn.execute("SELECT id FROM traces").fetchall()
+    assert len(traces) == 1
+    trace = get_trace(traces[0]["id"], path)
     assert trace is not None and trace.execution_status == "error" and trace.generation_ms > 0
     expected = "GenerationTimeout" if isinstance(error, TimeoutError) else "GenerationError"
     assert json.loads(trace.diagnostics_json)["error_type"] == expected
@@ -262,9 +273,10 @@ def test_ollama_timeout_y_truncamiento(monkeypatch):
         )
 
     monkeypatch.setattr(httpx, "post", truncated)
-    with pytest.raises(GenerationError, match="presupuesto") as exc:
+    with pytest.raises(GenerationError, match="incompleta") as exc:
         provider.complete(request)
     assert exc.value.completion.output_tokens == 1400
+    assert exc.value.code == "incomplete_generation"
 
 
 def test_migracion_de_familias_preserva_nombres_personalizados(tmp_path):

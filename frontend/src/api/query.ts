@@ -13,6 +13,6 @@ export async function queryNormativa(query: string): Promise<QueryResponse> {
 }
 
 export function getVersionPdfUrl(versionId: string, page?: number): string {
-  const base = `/api/versions/${encodeURIComponent(versionId)}/pdf`;
+  const base = `/api/admin/versions/${encodeURIComponent(versionId)}/pdf`;
   return page ? `${base}#page=${page}` : base;
 }

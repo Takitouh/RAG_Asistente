@@ -3,6 +3,7 @@ import { User, Bot, Copy, Check, Clock, AlertTriangle, ShieldCheck, HelpCircle }
 import { ChatMessageItem } from '../../types';
 import { CitationCard } from '../citations/CitationCard';
 import { AbstentionAlert } from './AbstentionAlert';
+import { AnswerMarkdown } from './AnswerMarkdown';
 
 interface ChatMessageProps {
   message: ChatMessageItem;
@@ -11,12 +12,12 @@ interface ChatMessageProps {
 export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
   const isUser = message.sender === 'user';
   const [copied, setCopied] = useState(false);
-  const pendingParts = message.unanswered_parts?.filter(
-    (part) => !message.text.toLocaleLowerCase().includes(part.toLocaleLowerCase())
-  ) ?? [];
+  const pendingParts = message.unanswered_parts ?? [];
+  const partial = message.status === 'partial' || message.response_type === 'partial';
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(message.text);
+    if (!navigator.clipboard) return;
+    void navigator.clipboard.writeText(message.text).catch(() => setCopied(false));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -24,9 +25,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
   if (isUser) {
     return (
       <div className="flex justify-end my-4">
-        <div className="flex items-start gap-2.5 max-w-xl sm:max-w-2xl">
+        <div className="flex items-start gap-2.5 min-w-0 max-w-full sm:max-w-2xl">
           <div className="bg-uts-green-700 text-white rounded-2xl rounded-tr-xs px-4 py-3 shadow-xs">
-            <p className="text-sm whitespace-pre-wrap leading-relaxed">
+            <p className="text-sm whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
               {message.text}
             </p>
             <div className="text-[10px] text-uts-green-200 mt-1 text-right">
@@ -49,16 +50,13 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
           <div className="w-8 h-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
             <AlertTriangle className="w-4 h-4" />
           </div>
-          <div className="bg-rose-50 border border-rose-200 rounded-2xl rounded-tl-xs p-4 flex-1 shadow-xs text-rose-900">
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl rounded-tl-xs p-4 flex-1 shadow-xs text-rose-900" role="alert">
             <div className="font-semibold text-xs uppercase tracking-wider text-rose-800 mb-1">
-              Error Técnico de Comunicación
+              {message.status === 'unavailable' ? 'Servicio temporalmente no disponible' : 'Error técnico'}
             </div>
             <p className="text-sm leading-relaxed whitespace-pre-wrap">
               {message.text}
             </p>
-            <div className="text-[10px] text-rose-600 mt-2">
-              Compruebe la conectividad con el backend FastAPI o los servicios de soporte (Ollama / Qdrant).
-            </div>
           </div>
         </div>
       </div>
@@ -75,14 +73,14 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
         </div>
 
         {/* Tarjeta de Contenido */}
-        <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-xs p-4 sm:p-5 flex-1 shadow-xs space-y-4">
+        <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-xs p-3 sm:p-5 flex-1 min-w-0 shadow-xs space-y-4">
           {/* Barra de metadatos de la respuesta */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 text-xs text-slate-500">
             <div className="flex flex-wrap items-center gap-2">
-              {message.version_id ? (
+              {message.document_name ? (
                 <span className="inline-flex items-center gap-1 font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] border border-slate-200">
                   <ShieldCheck className="w-3.5 h-3.5 text-uts-green-700" />
-                  <span>Reglamento: {message.document_name || message.version_id}</span>
+                  <span>{message.document_name}</span>
                 </span>
               ) : message.response_type === 'greeting' ? (
                 <span className="inline-flex items-center gap-1 font-medium bg-uts-green-50 text-uts-green-800 px-2 py-0.5 rounded text-[11px] border border-uts-green-200">
@@ -92,6 +90,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
                 <span className="text-slate-400 text-[11px]">Respuesta general</span>
               )}
 
+              {(partial || message.status === 'complete') && (
+                <span className="font-semibold text-slate-700">{partial ? 'Respuesta parcial' : 'Respuesta completa'}</span>
+              )}
               {message.clarification_needed && (
                 <span className="inline-flex items-center gap-1 font-medium bg-blue-50 text-blue-800 px-2 py-0.5 rounded text-[11px] border border-blue-200">
                   <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
@@ -124,16 +125,16 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
             <AbstentionAlert
               reason={message.abstention_reason}
               messageText={message.text}
-              outOfScope={message.response_type === 'out_of_scope'}
+              outOfScope={message.status === 'out_of_scope' || message.response_type === 'out_of_scope'}
             />
           ) : (
             /* Texto generado por el LLM */
             <div className="text-slate-800 text-sm sm:text-base leading-relaxed whitespace-pre-wrap font-sans">
-              {message.text}
+              <AnswerMarkdown text={message.text} />
             </div>
           )}
 
-          {message.response_type === 'partial' && (pendingParts.length > 0 || message.clarification_question) ? (
+          {partial && (pendingParts.length > 0 || message.clarification_question) ? (
             <div className="text-sm text-slate-600">
               <p className="font-semibold">Información pendiente</p>
               <ul className="list-disc pl-5">
@@ -151,7 +152,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
               </div>
               <div className="space-y-2">
                 {message.citations.map((citation, idx) => (
-                  <CitationCard key={citation.chunk_id || idx} citation={citation} index={idx} />
+                  <CitationCard key={idx} citation={citation} index={idx} />
                 ))}
               </div>
             </div>

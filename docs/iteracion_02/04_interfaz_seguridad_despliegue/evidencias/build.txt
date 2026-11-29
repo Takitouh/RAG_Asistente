@@ -1,0 +1,13 @@
+
+> normativa-tg-frontend@1.0.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 1609 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.49 kB │ gzip:  0.34 kB
+dist/assets/index-D24VDT8T.css   28.96 kB │ gzip:  5.63 kB
+dist/assets/index-D4uX23xQ.js   272.32 kB │ gzip: 77.02 kB
+✓ built in 1.79s

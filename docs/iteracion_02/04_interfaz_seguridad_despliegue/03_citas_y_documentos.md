@@ -1,0 +1,9 @@
+# Citas y documentos
+
+La numeración visible conserva el orden del motor. La API toma la referencia estructural, el texto íntegro y la página física de la cita recuperada. Consulta en SQLite la familia, el código, el tipo documental, la versión o año disponible y el acuerdo registrado. Las ubicaciones de procedimiento y formato conservan las etiquetas de numeral, actividad y sección de sus metadatos. Los campos ausentes se omiten en la tarjeta.
+
+El enlace público identifica la versión mediante una referencia opaca y usa `#page=N`. El servidor vuelve a comprobar la autorización, la ruta canónica bajo `data/pdfs`, la firma y SHA-256 del PDF. El acceso administrativo autenticado permite una versión histórica procesada, aprobada y sin discrepancias. Un PDF pendiente o con discrepancia queda fuera de las rutas de entrega. La aprobación de identidad y la activación gestionan el corpus técnico. La vigencia y aplicabilidad corresponden a la institución.
+
+La tarjeta expone el fragmento mediante «Ver el fragmento que respalda la respuesta», sin truncarlo. La página física se rotula aun cuando coincida con la página impresa. La apertura se realiza en una pestaña nueva. Si un visor móvil descarga el archivo o ignora el salto, localiza la página física en su contador. Las pruebas cubren la referencia de artículo, parágrafo y literal, actividad y numeral de procedimiento, sección de formato, rango de páginas, versión histórica, referencia inválida, hash no coincidente y ruta fuera del directorio.
+
+El ensayo HTTPS cotejó cada fragmento citado con SQLite y cada PDF entregado con el hash de su propio documento registrado. En una primera ejecución, la comprobación del ensayo asumió que todos los PDFs serían el RTG 2021. La consulta también citó otra fuente. Se corrigió la comparación para que cada enlace se verifique contra su documento de origen.

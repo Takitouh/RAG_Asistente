@@ -7,7 +7,7 @@ import {
   VersionReportResponse,
 } from '../types';
 
-export async function loginAdmin(adminKey: string): Promise<{ success: boolean; message: string; token: string }> {
+export async function loginAdmin(adminKey: string): Promise<{ success: boolean; message: string }> {
   return apiClient('/api/admin/login', {
     method: 'POST',
     body: JSON.stringify({ admin_key: adminKey }),

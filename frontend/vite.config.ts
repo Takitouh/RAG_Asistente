@@ -6,8 +6,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    host: true,
-    allowedHosts: true,
+    host: "127.0.0.1",
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8000',
@@ -15,6 +14,7 @@ export default defineConfig({
       },
     },
   },
+  build: { sourcemap: false },
   test: {
     globals: true,
     environment: 'jsdom',

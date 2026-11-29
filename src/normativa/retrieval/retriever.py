@@ -149,6 +149,29 @@ class NormativeRetriever:
             ))
         return sorted(chunks, key=lambda chunk: chunk.score, reverse=True)
 
+    def embedding_payloads(self, chunk_ids: set[str], version_ids: list[str]) -> dict[str, dict]:
+        """Lee la representación almacenada para el diagnóstico local."""
+        if not chunk_ids or not version_ids:
+            return {}
+        query_filter = qdrant_models.Filter(must=[
+            qdrant_models.FieldCondition(key="version_id", match=qdrant_models.MatchAny(any=version_ids)),
+            qdrant_models.FieldCondition(key="chunk_id", match=qdrant_models.MatchAny(any=sorted(chunk_ids))),
+        ])
+        payloads = {}
+        offset = None
+        while True:
+            points, offset = self._client.scroll(
+                self.collection_name, scroll_filter=query_filter, limit=128, offset=offset,
+                with_vectors=False, with_payload=["chunk_id", "version_id", "embedding_strategy", "embedding_text",
+                    "embedding_context_sources", "embedding_context_limitations", "embedding_context_max_bytes"],
+            )
+            for point in points:
+                payload = point.payload or {}
+                if payload.get("chunk_id") in chunk_ids and payload.get("version_id") in version_ids:
+                    payloads[payload["chunk_id"]] = payload
+            if offset is None:
+                return payloads
+
     def _context_order(self, seeds: list[RetrievedChunk]) -> list[RetrievedChunk]:
         anchors: dict[tuple, RetrievedChunk] = {}
         for seed in seeds:

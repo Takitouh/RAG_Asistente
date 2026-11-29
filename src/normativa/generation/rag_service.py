@@ -5,16 +5,18 @@ import json
 import time
 import uuid
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from normativa.corpus.db import get_active_versions
+from normativa.config import settings
+from normativa.corpus.db import get_active_versions, get_connection
 from normativa.corpus.models import NormativeVersion, ProcessingStatus
 from normativa.generation.citations import Citation, build_citations, load_evidence
 from normativa.generation.generator import _DISCLAIMER, NormativeGenerator, ResponseStatus, context_references
 from normativa.generation.intents import is_greeting_or_social
-from normativa.generation.providers import LLMProvider
+from normativa.generation.providers import GenerationError, LLMProvider
 from normativa.retrieval.context_expander import structural_unit
 from normativa.retrieval.models import RetrievedChunk
 from normativa.retrieval.retriever import NormativeRetriever
@@ -23,6 +25,7 @@ from normativa.tracing.models import QueryTrace, elapsed
 
 _MAX_QUERY_LEN = 1000
 _MIN_QUERY_LEN = 3
+_STRUCTURAL_FAILURES = {"invalid_json", "schema_violation", "field_incoherence", "natural_status", "natural_body"}
 
 
 @dataclass
@@ -79,10 +82,20 @@ class RAGService:
     ) -> None:
         if generator is not None and provider is not None:
             raise ValueError("Inyecte el generador o el proveedor, según corresponda.")
-        self._retriever = retriever or NormativeRetriever(db_path=db_path)
+        self._retriever = retriever or NormativeRetriever(db_path=db_path, collection_name=settings.rag_collection)
         self._generator = generator or NormativeGenerator(provider=provider)
         self._db_path = db_path
         self._trace_sink = trace_sink
+
+    def _registered_reference_ids(self, ids: set[str]) -> set[str]:
+        """Comprueba solo identidad para un rechazo, sin leer evidencia de otras versiones."""
+        placeholders = ",".join("?" for _ in ids)
+        with closing(get_connection(self._db_path)) as conn:
+            return {row["id"] for row in conn.execute(
+                f"""SELECT c.id FROM chunks c
+                    WHERE c.version_id IN (SELECT v.id FROM versions v)
+                    AND c.id IN ({placeholders})""", sorted(ids),
+            )}
 
     def query(self, query_text: str) -> RAGResponse:
         start = time.perf_counter()
@@ -92,7 +105,8 @@ class RAGService:
 
         result = RAGResponse(trace_id=str(uuid.uuid4()))
         timings = dict.fromkeys(
-            ("embedding_ms", "semantic_ms", "lexical_ms", "selection_ms", "generation_ms", "validation_ms"), 0.0,
+            ("embedding_ms", "semantic_ms", "lexical_ms", "selection_ms", "generation_ms", "validation_ms",
+             "verification_ms", "verification_validation_ms"), 0.0,
         )
         snapshot: list[dict] = []
         candidates: list[RetrievedChunk] = []
@@ -100,6 +114,8 @@ class RAGService:
         incomplete_units: set[tuple] = set()
         retrieval_diagnostics: dict = {}
         generation_diagnostics: dict = {}
+        verification_diagnostics = {"enabled": self._generator.verification_enabled is True, "state": "not_run"}
+        stage_diagnostics = generation_diagnostics
         provider_name = model_name = error = error_type = social_type = None
         execution_status = "ok"
         try:
@@ -155,9 +171,23 @@ class RAGService:
                     }
                     generated = self._generator.generate(
                         query_text, context, timings, generation_diagnostics, incomplete_units=incomplete_units,
+                        registered_references=self._registered_reference_ids,
                     )
                     with elapsed(timings, "validation_ms"):
                         result.citations = build_citations(context, generated.used_chunk_ids)
+                        if len(result.citations) != len(generated.used_chunk_ids):
+                            raise GenerationError("No se pudieron resolver todas las citas.", code="reference_resolution")
+                    if verification_diagnostics["enabled"]:
+                        stage_diagnostics = verification_diagnostics
+                        verification_diagnostics["state"] = "error"
+                        generated = self._generator.verify(
+                            query_text, context, generated, timings, verification_diagnostics, incomplete_units,
+                        )
+                        with elapsed(timings, "verification_validation_ms"):
+                            result.citations = build_citations(context, generated.used_chunk_ids)
+                            if len(result.citations) != len(generated.used_chunk_ids):
+                                raise GenerationError("No se pudieron resolver las citas finales.", code="reference_resolution")
+                        verification_diagnostics["state"] = "validated"
                     result.status = generated.status
                     result.response_type = generated.response_type
                     result.abstention_reason = generated.abstention_reason
@@ -172,7 +202,24 @@ class RAGService:
                     execution_status = "abstained"
         except Exception as exc:
             execution_status = "error"
-            error, error_type = str(exc), type(exc).__name__
+            error_type = type(exc).__name__
+            if isinstance(exc, GenerationError):
+                error = str(exc)
+                classification = "generation"
+                if exc.code in _STRUCTURAL_FAILURES:
+                    classification = "structural_validation"
+                elif exc.code.startswith("reference_"):
+                    classification = "reference_validation"
+                stage_diagnostics["validation"] = {
+                    "accepted": False, "classification": classification, "code": exc.code, "reason": error,
+                }
+            else:
+                stage = ("verificación" if stage_diagnostics is verification_diagnostics else
+                         "generación o citación" if context else "recuperación o selección")
+                error = f"Error interno en {stage}."
+                stage_diagnostics["validation"] = {
+                    "accepted": False, "classification": "internal", "code": "internal_error", "reason": error,
+                }
             result.status = ResponseStatus.TECHNICAL_ERROR
             result.response_type = "error"
             result.answer = "No fue posible completar la consulta por un error técnico."
@@ -182,6 +229,7 @@ class RAGService:
         result.total_ms = (time.perf_counter() - start) * 1000
         result.retrieval_ms = timings.get("retrieval_ms", 0.0)
         result.generation_ms = timings["generation_ms"]
+        collection_name = getattr(self._retriever, "collection_name", None)
         trace = QueryTrace(
             id=result.trace_id,
             created_at=datetime.now(timezone.utc).isoformat(),
@@ -209,7 +257,9 @@ class RAGService:
             diagnostics_json=json.dumps({
                 "provider": provider_name, "model": model_name, "status": result.status,
                 "retrieval": retrieval_diagnostics, "generation": generation_diagnostics,
+                "verification": verification_diagnostics,
                 "timings_ms": {**timings, "total_ms": result.total_ms}, "error_type": error_type,
+                "collection": collection_name if isinstance(collection_name, str) else None,
             }),
         )
         if self._trace_sink is None:

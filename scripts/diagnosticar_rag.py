@@ -3,15 +3,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import tempfile
 import re
 from dataclasses import asdict
 from pathlib import Path
+from time import perf_counter
 
 from normativa.config import Settings, settings
 from normativa.corpus.db import get_connection
-from normativa.generation.generator import NormativeGenerator
+from normativa.generation.citations import load_evidence
+from normativa.generation.generator import NormativeGenerator, complete_request, context_references
+from normativa.generation.providers import GenerationError, GenerationRequest
+from normativa.generation.token_budget import token_counter
 from normativa.generation.rag_service import RAGService, authorized_versions
 from normativa.retrieval.context_expander import procedure_subsection
+from normativa.retrieval.embedding_context import STRATEGY, contextualize, snapshot
 from normativa.retrieval.models import RetrievalResult, RetrievedChunk
 from normativa.retrieval.retriever import NormativeRetriever
 from normativa.tracing.models import QueryTrace, elapsed
@@ -23,6 +30,53 @@ BASE_OPTIONS = {
     "RAG_OUTPUT_TOKENS": 1400, "RAG_TEMPLATE_RESERVE_TOKENS": 256, "RAG_TOKEN_ESTIMATION": "bytes",
     "RAG_EXPANSION_UNITS": 2, "RAG_MAX_EXPANDED_CHUNKS": None, "RAG_MIN_SCORE": 0.0,
 }
+
+
+_PRIVATE_KEYS = re.compile(
+    r"^(?:thinking|reasoning(?:_content|_details)?|chain_of_thought|authorization|password|secret|"
+    r"api[_-]?key|access[_-]?token|credentials|tool_calls)$", re.I,
+)
+_THINK = re.compile(r"<(?:think|thinking|reasoning)(?:\s[^>]*)?>.*?(?:</(?:think|thinking|reasoning)>|\Z)", re.I | re.S)
+_SECRET = re.compile(
+    r"\b(?:Bearer\s+\S+|(?:api[_ -]?key|password|contraseña|secret|access[_ -]?token)"
+    r"\s*[:=]\s*[^\s,;]+)", re.I,
+)
+
+
+def sanitize(value, secrets: set[str]):
+    """Excluye campos privados, razonamiento etiquetado y secretos locales conocidos."""
+    if isinstance(value, dict):
+        return {sanitize(key, secrets): sanitize(item, secrets) for key, item in value.items()
+                if not _PRIVATE_KEYS.fullmatch(key)}
+    if isinstance(value, list):
+        return [sanitize(item, secrets) for item in value]
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value) if value.lstrip().startswith(("{", "[")) else None
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, (dict, list)):
+            safe = sanitize(parsed, secrets)
+            if safe != parsed:
+                return json.dumps(safe, ensure_ascii=False)
+        value = _THINK.sub("[razonamiento omitido]", value)
+        for secret in sorted(secrets, key=len, reverse=True):
+            value = value.replace(secret, "[secreto omitido]")
+        return _SECRET.sub("[secreto omitido]", value)
+    return value
+
+
+def save_report(path: Path, data: dict | list) -> None:
+    """Escribe de forma atómica con permisos locales de propietario."""
+    content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            handle.write(content)
+            handle.flush()
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def list_chunks(config: Settings, *, document=None, version=None, article=None, paragraph=None,
@@ -108,7 +162,7 @@ def automatic_retriever(config: Settings, **kwargs) -> NormativeRetriever:
 
 def diagnose(
     config: Settings, question: str, *, chunk_ids: list[str] | None = None, prompt: str | None = None,
-    retriever=None, provider=None,
+    retriever=None, provider=None, embedding_strategy: str | None = None,
 ) -> dict:
     generator = NormativeGenerator(
         config=config, provider=provider, capture_request=True,
@@ -118,7 +172,8 @@ def diagnose(
     if manual:
         retriever = ManualRetriever(config, chunk_ids)
     saved: list[QueryTrace] = []
-    service = RAGService(retriever=retriever or automatic_retriever(config), generator=generator,
+    retriever = retriever or automatic_retriever(config)
+    service = RAGService(retriever=retriever, generator=generator,
                          db_path=config.SQLITE_PATH, trace_sink=saved.append)
     result = service.query(question)
     trace = saved[0]
@@ -127,7 +182,9 @@ def diagnose(
     retrieved = json.loads(trace.retrieved_chunks_json)
     retrieval = diagnostics["retrieval"]
     generation = diagnostics["generation"]
-    delivered = bool(generation.get("input_tokens")) and result.status != "technical_error"
+    delivered = bool(generation.get("input_tokens")) or bool(
+        generation.get("provider_response", {}).get("done")
+    )
     sent_ids = {chunk["chunk_id"] for chunk in context} if generation.get("request") else set()
     discard_keys = (
         "outside_initial_limit", "omitted_by_expansion", "omitted_by_count", "omitted_by_budget",
@@ -145,10 +202,50 @@ def diagnose(
                 discarded[cid] = reason
         diagnostics["timings_ms"]["retrieval_ms"] = 0.0
     complete = delivered and not missing and sent_ids == set(chunk_ids or [])
-    return {
+    strategy = embedding_strategy or (
+        STRATEGY if config.QDRANT_COLLECTION == config.QDRANT_EXPERIMENT_COLLECTION else "original"
+    )
+    ids = {item["chunk_id"] for item in [*retrieved, *context]}
+    ids.update(retrieval.get("expanded_chunks", []))
+    ids.update(retrieval.get("omitted_by_expansion", []))
+    for ranking in retrieval.get("rankings", {}).values():
+        ids.update(item["chunk_id"] for item in ranking)
+    rows = snapshot(config.SQLITE_PATH, result.authorized_versions) if ids else []
+    representations = contextualize(rows, config.EMBED_CONTEXT_MAX_BYTES) if strategy == STRATEGY else {}
+    stored = {}
+    lookup_error = None
+    if ids and strategy == STRATEGY and hasattr(retriever, "embedding_payloads"):
+        try:
+            stored = retriever.embedding_payloads(ids, result.authorized_versions)
+        except Exception as exc:
+            lookup_error = type(exc).__name__
+    vector_inputs = {}
+    for row in rows:
+        cid = row["id"]
+        if cid in ids:
+            payload = stored.get(cid, {})
+            if payload.get("embedding_strategy") == STRATEGY and isinstance(payload.get("embedding_text"), str):
+                vector_inputs[cid] = {
+                    "text": row["texto"], "embedding_text": payload["embedding_text"],
+                    "sources": payload.get("embedding_context_sources", {}),
+                    "limitations": payload.get("embedding_context_limitations", []),
+                    "max_added_bytes": payload.get("embedding_context_max_bytes"), "provenance": "qdrant",
+                }
+            elif cid in representations:
+                vector_inputs[cid] = {**asdict(representations[cid]), "provenance": "reconstructed"}
+            else:
+                vector_inputs[cid] = {"text": row["texto"], "embedding_text": row["texto"],
+                                      "sources": {}, "limitations": [], "provenance": "original_sqlite"}
+    report = {
         "question": question, "mode": "manual" if manual else "rag",
-        "configuration": {key: value for key, value in config.model_dump().items()
-                          if key.startswith("RAG_") or key in {"LLM_MODEL", "LLM_PROVIDER", "EMBED_MODEL", "LLM_TIMEOUT_SECONDS"}},
+        "collection": config.QDRANT_COLLECTION, "embedding_strategy": strategy,
+        "indexed_inputs": vector_inputs, "contract": generator.contract,
+        "embedding_payload_lookup_error": lookup_error,
+        "backend_response": {**asdict(result), "abstained": result.abstained,
+                             "clarification_needed": result.clarification_needed},
+        "execution_status": trace.execution_status,
+        "configuration": diagnostic_configuration(config),
+        "temperature": 0,
         "prompt_id": generator.prompt_id, "provider": diagnostics["provider"], "model": diagnostics["model"],
         "authorized_snapshot": json.loads(trace.authorized_versions_json),
         "requested_chunks": chunk_ids, "retrieved_chunks": retrieved, "selection": retrieval,
@@ -157,9 +254,91 @@ def diagnose(
         "manual_missing": missing, "response": result.answer, "status": result.status.value,
         "abstention_reason": result.abstention_reason, "unanswered_parts": result.unanswered_parts,
         "citations": [asdict(citation) for citation in result.citations],
-        "generation": generation, "timings_ms": diagnostics["timings_ms"], "error": trace.error_message,
+        "generation": generation, "verification": diagnostics["verification"], "timings_ms": diagnostics["timings_ms"], "error": trace.error_message,
     }
+    return sanitize(report, diagnostic_secrets(config))
 
+
+
+_NATURAL_FORMAT = """\
+Responde en texto natural. Usa los mismos estados de fondo: respuesta completa, parcial,
+evidencia insuficiente o fuera de alcance. Identifica las fuentes de cada afirmación con sus REF.
+En una respuesta parcial, indica solo los puntos originales que siguen sin respaldo.
+Si no puedes responder ningún punto, explica brevemente el motivo sin citas. Entrega solo la
+respuesta final, sin JSON ni pasos de razonamiento.
+"""
+
+
+def diagnose_natural(config: Settings, question: str, chunk_ids: list[str], provider=None) -> dict:
+    """Compara interpretación con las mismas fuentes, fuera del servicio público."""
+    if config.RAG_GENERATION_CONTRACT != "legacy" or config.RAG_VERIFICATION_ENABLED:
+        raise ValueError("El modo natural usa instrucciones legacy y una sola inferencia.")
+    question = question.strip()
+    if not 3 <= len(question) <= 1000:
+        raise ValueError("La consulta debe tener entre 3 y 1000 caracteres.")
+    generator = NormativeGenerator(config=config, provider=provider)
+    start = perf_counter()
+    timings: dict[str, float] = {}
+    versions = [v.id for v in authorized_versions(config.SQLITE_PATH)]
+    retrieved = ManualRetriever(config, chunk_ids).retrieve(question, versions, timings)
+    evidence = load_evidence(retrieved.chunks, versions, config.SQLITE_PATH)
+    selection = generator.select_context(question, evidence)
+    chunks = selection.chunks
+    if [c.chunk_id for c in chunks] != list(dict.fromkeys(chunk_ids)) or not chunks:
+        raise ValueError("El contexto manual solicitado debe estar completo y autorizado.")
+    prompt = generator._prompt(question, chunks, selection.incomplete_units)
+    system = generator.system_prompt.split("Devuelve JSON", 1)[0] + _NATURAL_FORMAT
+    method, count = token_counter(config, generator.provider.provider_name)
+    estimated = count(prompt) + count(system)
+    metrics = {"estimation_method": method, "estimated_message_tokens": estimated}
+    response = ""
+    failure = None
+    if estimated > generator.input_selection_limit:
+        failure = {"code": "token_budget", "reason": "La solicitud natural supera el presupuesto."}
+    else:
+        request = GenerationRequest(system, prompt, None, config.RAG_CONTEXT_TOKENS,
+                                    config.RAG_OUTPUT_TOKENS, capture=metrics)
+        try:
+            response = complete_request(generator.provider, request, timings, metrics, "generation_ms")
+        except GenerationError as exc:
+            failure = {"code": exc.code, "reason": str(exc)}
+    return sanitize({
+        "question": question, "mode": "manual", "format": "natural", "validated": False,
+        "model": config.LLM_MODEL, "temperature": 0, "configuration": diagnostic_configuration(config),
+        "context": [{"chunk_id": c.chunk_id, "reference": ref, "text": c.text}
+                    for ref, c in context_references(chunks).items()],
+        "status": "technical_error" if failure else "diagnostic_text",
+        "response": response, "generation": metrics, "technical_failure": failure,
+        "timings_ms": {**timings, "total_ms": (perf_counter() - start) * 1000},
+    }, diagnostic_secrets(config))
+
+
+def diagnostic_secrets(config: Settings) -> set[str]:
+    return {value for value in (config.ADMIN_API_KEY, *(value for key, value in os.environ.items()
+        if re.search(r"(?:PASSWORD|SECRET|API_KEY|ACCESS_TOKEN)$", key, re.I))) if value}
+
+
+def diagnostic_configuration(config: Settings) -> dict:
+    return {key: value for key, value in config.model_dump().items()
+            if key.startswith(("RAG_", "EMBED_"))
+            or key in {"LLM_MODEL", "LLM_PROVIDER", "LLM_TIMEOUT_SECONDS", "LLM_THINKING"}}
+
+
+def read_bank(path: Path) -> list[dict]:
+    bank = json.loads(path.read_text(encoding="utf-8"))
+    ids = set()
+    if not isinstance(bank, list) or not bank:
+        raise ValueError("El banco debe ser una lista JSON con casos.")
+    for row in bank:
+        if (not isinstance(row, dict) or not isinstance(row.get("id"), str) or not row["id"].strip()
+                or row["id"] in ids or not isinstance(row.get("pregunta"), str)
+                or not 3 <= len(row["pregunta"].strip()) <= 1000):
+            raise ValueError("Cada caso debe tener id único y pregunta de 3 a 1000 caracteres.")
+        if "fragmentos" in row and (not isinstance(row["fragmentos"], list) or not row["fragmentos"]
+                or any(not isinstance(cid, str) or not cid for cid in row["fragmentos"])):
+            raise ValueError("fragmentos debe ser una lista no vacía de IDs.")
+        ids.add(row["id"])
+    return bank
 
 def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(description=__doc__)
@@ -172,11 +351,23 @@ def parser() -> argparse.ArgumentParser:
     location = listing.add_mutually_exclusive_group()
     for name in ("articulo", "actividad"):
         location.add_argument(f"--{name}", type=int)
-    for mode in ("rag", "manual"):
+    for mode in ("rag", "manual", "lote"):
         run = modes.add_parser(mode)
-        run.add_argument("pregunta")
+        if mode == "lote":
+            run.add_argument("banco", type=Path)
+        else:
+            run.add_argument("pregunta")
+        run.add_argument("--modelo", choices=("qwen2.5:7b", "qwen3:8b"))
+        run.add_argument("--thinking", choices=("default", "off", "on"))
+        run.add_argument("--timeout", type=float)
+        run.add_argument("--formato", choices=("estructurado", "natural"), default="estructurado")
         run.add_argument("--perfil", choices=("actual", "base"), default="actual")
         run.add_argument("--prompt", type=Path)
+        run.add_argument("--contrato", choices=("legacy", "compact", "corrected", "natural_cited"))
+        run.add_argument("--matriz", choices=("A", "E", "F", "H1", "H2"))
+        run.add_argument("--verificacion", choices=("activada", "desactivada"))
+        run.add_argument("--embeddings", choices=("original", "contextual"))
+        run.add_argument("--coleccion", help="Nombre alternativo de la colección del perfil elegido")
         run.add_argument("--top-k", type=int)
         run.add_argument("--max-contexto", type=int)
         run.add_argument("--estimacion", choices=("bytes", "qwen2"))
@@ -200,11 +391,41 @@ def main(argv: list[str] | None = None) -> int:
         ("estimacion", "RAG_TOKEN_ESTIMATION"), ("unidades_expansion", "RAG_EXPANSION_UNITS"),
         ("max_expandidos", "RAG_MAX_EXPANDED_CHUNKS"), ("ventana", "RAG_CONTEXT_TOKENS"),
         ("salida_tokens", "RAG_OUTPUT_TOKENS"), ("reserva_plantilla", "RAG_TEMPLATE_RESERVE_TOKENS"),
-        ("min_score", "RAG_MIN_SCORE"),
+        ("min_score", "RAG_MIN_SCORE"), ("modelo", "LLM_MODEL"), ("thinking", "LLM_THINKING"),
+        ("timeout", "LLM_TIMEOUT_SECONDS"),
     ):
         value = getattr(args, arg, None)
         if value is not None:
             overrides[setting] = str(value) if arg == "db" else value
+    if args.mode != "listar":
+        if args.matriz:
+            if (args.perfil != "actual" or args.contrato or args.verificacion
+                    or args.embeddings == "contextual" or args.prompt):
+                cli.error("Usa --matriz con el perfil actual, embeddings originales y su propio contrato y prompt.")
+            args.embeddings = "original"
+            args.contrato = (
+                "natural_cited" if args.matriz in {"H1", "H2"} else "legacy" if args.matriz == "A" else "corrected"
+            )
+            if args.matriz in {"H1", "H2"}:
+                model, thinking = ("qwen3:8b", "off") if args.matriz == "H2" else ("qwen2.5:7b", "default")
+                if args.modelo not in (None, model) or args.thinking not in (None, thinking):
+                    cli.error("H1 y H2 tienen un modelo y un ajuste Thinking fijos.")
+                overrides.update(LLM_MODEL=model, LLM_THINKING=thinking)
+            args.verificacion = "activada" if args.matriz == "F" else "desactivada"
+        if args.verificacion:
+            overrides["RAG_VERIFICATION_ENABLED"] = args.verificacion == "activada"
+        args.embeddings = args.embeddings or settings.RAG_EMBEDDING_STRATEGY
+        overrides["RAG_EMBEDDING_STRATEGY"] = args.embeddings
+        if args.contrato or args.perfil == "base":
+            overrides["RAG_GENERATION_CONTRACT"] = args.contrato or "legacy"
+        if args.coleccion:
+            overrides["QDRANT_COLLECTION"] = args.coleccion
+        elif args.embeddings == "contextual":
+            overrides["QDRANT_COLLECTION"] = settings.QDRANT_EXPERIMENT_COLLECTION
+        if args.embeddings == "contextual" and overrides["QDRANT_COLLECTION"] == settings.QDRANT_COLLECTION:
+            cli.error("Selecciona una colección experimental distinta de producción.")
+        if args.perfil == "base" and args.contrato != "legacy" and args.prompt is None:
+            cli.error("El prompt histórico corresponde al contrato legacy. Usa --perfil actual para la matriz A–D.")
     try:
         config = Settings(**{**settings.model_dump(), **overrides})
         if not Path(config.SQLITE_PATH).is_file():
@@ -217,20 +438,46 @@ def main(argv: list[str] | None = None) -> int:
                 paragraph=args.paragrafo, literal=args.literal, section=args.numeral, activity=args.actividad,
             )
         else:
+            if args.mode == "lote" and args.salida and args.salida.resolve() == args.banco.resolve():
+                raise ValueError("La salida debe ser distinta del banco.")
             path = args.prompt or (BASE_PROMPT if args.perfil == "base" else None)
-            result = diagnose(config, args.pregunta, chunk_ids=getattr(args, "chunk", None),
-                              prompt=path.read_text(encoding="utf-8") if path else None)
+            prompt = path.read_text(encoding="utf-8") if path else None
+            bank = read_bank(args.banco) if args.mode == "lote" else [
+                {"id": None, "pregunta": args.pregunta, "fragmentos": getattr(args, "chunk", None)}
+            ]
+            if args.formato == "natural" and (prompt is not None or any(not row.get("fragmentos") for row in bank)):
+                raise ValueError("El modo natural requiere fragmentos manuales y el prompt legacy estándar.")
+            reports = []
+            for row in bank:
+                question, ids = row["pregunta"], row.get("fragmentos")
+                try:
+                    if args.formato == "natural":
+                        item = diagnose_natural(config, question, ids)
+                    else:
+                        item = diagnose(config, question, chunk_ids=ids, prompt=prompt,
+                                        embedding_strategy=STRATEGY if args.embeddings == "contextual" else "original")
+                except ValueError as exc:
+                    if args.mode != "lote":
+                        raise
+                    item = {"status": "technical_error", "validated": False, "error": str(exc)}
+                reports.append({"id": row["id"], **item} if args.mode == "lote" else item)
+                if args.mode == "lote" and args.salida:
+                    save_report(args.salida, reports)
+            result = reports if args.mode == "lote" else reports[0]
     except (OSError, ValueError) as exc:
         cli.error(str(exc))
     rendered = json.dumps(result, indent=2, ensure_ascii=False)
     if args.salida:
-        args.salida.write_text(rendered + "\n", encoding="utf-8")
+        save_report(args.salida, result)
         print(f"Resultado guardado en {args.salida}")
     else:
         print(rendered)
-    if isinstance(result, dict) and result["status"] == "technical_error":
+    if (isinstance(result, dict) and result.get("status") == "technical_error"
+            or args.mode == "lote" and any(row["status"] == "technical_error" for row in result)):
         return 1
-    if args.mode == "manual" and not result["manual_context_complete"]:
+    if args.mode == "manual" and result.get("manual_context_complete") is False:
+        return 2
+    if args.mode == "lote" and any(row.get("manual_context_complete") is False for row in result):
         return 2
     return 0
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useActiveVersion } from '../hooks/useActiveVersion';
 import { useChat } from '../hooks/useChat';
 import { ChatContainer } from '../components/chat/ChatContainer';
@@ -10,6 +10,8 @@ export const ChatPage: React.FC = () => {
     hasActiveVersion,
     versionChangedWarning,
     dismissWarning,
+    isLoading: isCheckingCorpus,
+    error: corpusError,
   } = useActiveVersion();
 
   const { messages, isLoading, sendMessage } = useChat();
@@ -17,8 +19,10 @@ export const ChatPage: React.FC = () => {
 
   const handleSelectPrompt = (prompt: string) => {
     setSelectedPrompt(prompt);
-    sendMessage(prompt);
+
   };
+
+  const clearPrompt = useCallback(() => setSelectedPrompt(''), []);
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-slate-50">
@@ -34,9 +38,11 @@ export const ChatPage: React.FC = () => {
         onSendMessage={sendMessage}
         isLoading={isLoading}
         hasActiveVersion={hasActiveVersion}
+        isCheckingCorpus={isCheckingCorpus}
+        corpusError={Boolean(corpusError)}
         activeVersionName={activeVersion?.nombre}
         initialValue={selectedPrompt}
-        onClearInitialValue={() => setSelectedPrompt('')}
+        onClearInitialValue={clearPrompt}
       />
     </div>
   );

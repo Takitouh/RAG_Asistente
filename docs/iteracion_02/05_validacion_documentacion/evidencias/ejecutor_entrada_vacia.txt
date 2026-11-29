@@ -1,0 +1,2 @@
+Banco no ejecutado. Este banco exige 10 consultas.
+Código de salida 2

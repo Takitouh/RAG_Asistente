@@ -1,9 +1,9 @@
 import React from 'react';
 import { BookOpen, HelpCircle } from 'lucide-react';
-import { NormativeVersion } from '../../types';
+import { PublicVersion } from '../../types';
 
 interface WelcomeBannerProps {
-  activeVersion: NormativeVersion | null;
+  activeVersion: PublicVersion | null;
   onSelectPrompt: (prompt: string) => void;
 }
 
@@ -28,7 +28,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
         Consulta del Reglamento de Trabajo de Grado
       </h1>
       <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
-        Asistente académico basado en RAG para orientar a estudiantes, directores y evaluadores sobre la normativa oficial de las UTS.
+        Consulta fuentes institucionales de las UTS y revisa los fragmentos que respaldan cada respuesta.
       </p>
 
       {/* Preguntas de ejemplo */}
@@ -44,7 +44,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                 key={idx}
                 type="button"
                 onClick={() => onSelectPrompt(q)}
-                className="p-3 text-left rounded-lg border border-slate-200 bg-white hover:bg-uts-green-50/50 hover:border-uts-green-300 text-xs sm:text-sm text-slate-700 transition-all shadow-xs group"
+                className="p-3 text-left rounded-lg border border-slate-200 bg-white hover:bg-uts-green-50/50 hover:border-uts-green-300 text-xs sm:text-sm text-slate-700 transition-all shadow-xs group focus-visible:outline focus-visible:outline-2 focus-visible:outline-uts-green-700"
               >
                 <span className="group-hover:text-uts-green-900 font-medium leading-snug block">
                   {q}

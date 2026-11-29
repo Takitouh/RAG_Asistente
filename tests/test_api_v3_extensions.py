@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import hashlib
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -25,7 +26,8 @@ def mock_corpus_service(tmp_path: Path):
 
 
 @pytest.fixture
-def client(mock_corpus_service: CorpusService):
+def client(mock_corpus_service: CorpusService, monkeypatch):
+    monkeypatch.setattr(settings, "SQLITE_PATH", str(mock_corpus_service.db_path))
     app.dependency_overrides[get_corpus_service] = lambda: mock_corpus_service
     with TestClient(app) as test_client:
         yield test_client
@@ -168,7 +170,7 @@ def test_pdf_endpoint_and_security(client: TestClient, mock_corpus_service: Corp
         id="doc_pdf_1",
         filename="test_sample.pdf",
         file_path=str(pdf_file),
-        file_hash="fakehash",
+        file_hash=hashlib.sha256(pdf_file.read_bytes()).hexdigest(),
         file_size_bytes=pdf_file.stat().st_size,
         uploaded_at="2026-01-01T00:00:00Z",
     )
@@ -184,17 +186,20 @@ def test_pdf_endpoint_and_security(client: TestClient, mock_corpus_service: Corp
         status=ProcessingStatus.PROCESADO,
         status_message="Ok",
         is_active=False,
+        estado_revision="APROBADO",
         created_at="2026-01-01T00:00:00Z",
         updated_at="2026-01-01T00:00:00Z",
     )
     db.save_version(ver, mock_corpus_service.db_path)
 
     # Consulta de PDF válida
-    res = client.get("/api/versions/v_pdf_1/pdf")
+    assert client.get("/api/admin/versions/v_pdf_1/pdf").status_code == 401
+    headers = {"X-Admin-Key": settings.ADMIN_API_KEY}
+    res = client.get("/api/admin/versions/v_pdf_1/pdf", headers=headers)
     assert res.status_code == 200
     assert res.headers["content-type"] == "application/pdf"
     assert b"%PDF-1.4" in res.content
 
     # Intento de acceso a versión inexistente
-    res_404 = client.get("/api/versions/nonexistent/pdf")
+    res_404 = client.get("/api/admin/versions/nonexistent/pdf", headers=headers)
     assert res_404.status_code == 404

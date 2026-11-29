@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+import re
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, File, Form, Header, HTTPException, Query, Response, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Cookie, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
 
+from normativa.api.documents import approved_document_pdf, public_version
+from normativa.api.security import (
+    COOKIE, create_session, key_matches, limit_login, revoke_session, verify_admin_key, verify_origin,
+)
 from normativa.config import settings
 from normativa.corpus import db
 from normativa.corpus.models import DocumentCategory, DocumentFamily, ProcessingStatus
 from normativa.corpus.service import CorpusService
+from normativa.generation.rag_service import authorized_versions
 
 
 admin_router = APIRouter(prefix="/api/admin", tags=["Administración del Corpus"])
@@ -23,7 +27,7 @@ public_versions_router = APIRouter(prefix="/api/versions", tags=["Versiones Norm
 # ---------------------------------------------------------------------------
 
 class AdminLoginRequest(BaseModel):
-    admin_key: str
+    admin_key: str = Field(min_length=1, max_length=256)
 
 
 class ReviewVersionRequest(BaseModel):
@@ -67,29 +71,6 @@ class FamilyUpdateRequest(BaseModel):
 # Dependencias y Autenticación
 # ---------------------------------------------------------------------------
 
-def verify_admin_key(
-    x_admin_key: Annotated[str | None, Header(alias="X-Admin-Key")] = None,
-    authorization: Annotated[str | None, Header()] = None,
-    admin_session: Annotated[str | None, Cookie()] = None,
-) -> bool:
-    expected_key = settings.ADMIN_API_KEY
-    provided_key = None
-
-    if x_admin_key:
-        provided_key = x_admin_key
-    elif authorization and authorization.startswith("Bearer "):
-        provided_key = authorization.split("Bearer ", 1)[1].strip()
-    elif admin_session:
-        provided_key = admin_session
-
-    if not provided_key or provided_key != expected_key:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credencial administrativa inválida o ausente (use header X-Admin-Key o Bearer token)",
-        )
-    return True
-
-
 def get_corpus_service() -> CorpusService:
     return CorpusService()
 
@@ -99,99 +80,54 @@ def get_corpus_service() -> CorpusService:
 # ---------------------------------------------------------------------------
 
 @public_versions_router.get("/active")
-def get_active_version_public(
-    service: CorpusService = Depends(get_corpus_service),
-) -> dict:
-    active = service.get_active_version()
-    active_corpus = service.get_active_versions()
-    has_active = len(active_corpus) > 0
-
-    if not has_active:
-        return {
-            "active_version": None,
-            "has_active_version": False,
-            "active_corpus": [],
-            "message": "No hay ninguna versión normativa activa actualmente.",
-        }
-
+def get_active_version_public() -> dict:
+    corpus = [public_version(version) for version in authorized_versions(None)]
+    primary = next((item for item in corpus if item["codigo"] == "RTG"), None)
     return {
-        "active_version": active.to_dict() if active else None,
-        "has_active_version": True,
-        "active_corpus": [v.to_dict() for v in active_corpus],
-        "message": f"Corpus activo: {len(active_corpus)} documento(s) institucional(es) habilitado(s).",
+        "active_version": primary or (corpus[0] if corpus else None),
+        "has_active_version": bool(corpus),
+        "active_corpus": corpus,
     }
 
 
-@public_versions_router.get("/{version_id}/pdf")
+@admin_router.get("/versions/{version_id}/pdf")
 def get_version_pdf(
     version_id: str,
+    _: bool = Depends(verify_admin_key),
     service: CorpusService = Depends(get_corpus_service),
 ):
-    version = db.get_version(version_id, service.db_path)
-    if version is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"No se encontró la versión con ID '{version_id}'",
-        )
-    doc = db.get_document(version.document_id, service.db_path)
-    if doc is None or not doc.file_path:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Documento no encontrado para esta versión",
-        )
-    file_path = Path(doc.file_path).resolve()
-    base_dir = Path(settings.DATA_DIR).resolve()
-    if not file_path.is_relative_to(base_dir):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Acceso denegado al archivo por política de seguridad",
-        )
-    if not file_path.exists() or not file_path.is_file():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="El archivo PDF no fue encontrado en el almacenamiento local",
-        )
-    return FileResponse(
-        path=file_path,
-        media_type="application/pdf",
-        filename=doc.filename,
-    )
+    return approved_document_pdf(db.get_version(version_id, service.db_path), service.db_path)
 
-
-# ---------------------------------------------------------------------------
-# Endpoints Administrativos de Sesión
-# ---------------------------------------------------------------------------
 
 @admin_router.post("/login")
-def admin_login(payload: AdminLoginRequest, response: Response) -> dict:
-    if payload.admin_key != settings.ADMIN_API_KEY:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Clave administrativa incorrecta",
-        )
+def admin_login(
+    payload: AdminLoginRequest,
+    request: Request,
+    response: Response,
+    admin_session: Annotated[str | None, Cookie()] = None,
+) -> dict:
+    verify_origin(request)
+    limit_login()
+    if not key_matches(payload.admin_key):
+        raise HTTPException(status_code=401, detail="Clave administrativa incorrecta.")
     response.set_cookie(
-        key="admin_session",
-        value=settings.ADMIN_API_KEY,
-        httponly=True,
-        samesite="lax",
-        secure=False,
-        max_age=86400,
-        path="/",
+        key=COOKIE, value=create_session(admin_session), httponly=True,
+        samesite="strict", secure=settings.APP_ENV == "production",
+        max_age=settings.ADMIN_SESSION_SECONDS, path="/api/admin",
     )
-    return {
-        "success": True,
-        "message": "Autenticación exitosa",
-        "token": settings.ADMIN_API_KEY,
-    }
+    return {"success": True, "message": "Autenticación exitosa"}
 
 
 @admin_router.post("/logout")
-def admin_logout(response: Response) -> dict:
+def admin_logout(
+    request: Request, response: Response,
+    admin_session: Annotated[str | None, Cookie()] = None,
+) -> dict:
+    verify_origin(request)
+    revoke_session(admin_session)
     response.delete_cookie(
-        key="admin_session",
-        path="/",
-        httponly=True,
-        samesite="lax",
+        key=COOKIE, path="/api/admin", httponly=True,
+        samesite="strict", secure=settings.APP_ENV == "production",
     )
     return {"success": True, "message": "Sesión administrativa cerrada"}
 
@@ -474,30 +410,26 @@ async def upload_document(
     _: bool = Depends(verify_admin_key),
     service: CorpusService = Depends(get_corpus_service),
 ) -> dict:
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El archivo debe ser un documento PDF válido con extensión .pdf",
-        )
-
-    file_bytes = await file.read()
-    if len(file_bytes) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El archivo cargado está vacío (0 bytes)",
-        )
-
+    filename = file.filename or ""
     clean_version_id = version_id.strip()
-    if not clean_version_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El identificador version_id no puede estar vacío",
-        )
+    if not re.fullmatch(r"[\w .()-]{1,160}\.pdf", filename, re.IGNORECASE):
+        raise HTTPException(400, "Use un nombre de documento PDF válido.")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", clean_version_id):
+        raise HTTPException(400, "El identificador solo admite letras, números, guiones y guiones bajos.")
+    if file.content_type != "application/pdf":
+        raise HTTPException(415, "El tipo de archivo debe ser PDF.")
+    file_bytes = await file.read(settings.MAX_PDF_BYTES + 1)
+    if len(file_bytes) > settings.MAX_PDF_BYTES:
+        raise HTTPException(413, "El PDF supera el tamaño máximo permitido.")
+    if not file_bytes:
+        raise HTTPException(400, "El archivo PDF está vacío.")
+    if not file_bytes.startswith(b"%PDF-"):
+        raise HTTPException(400, "El contenido del archivo debe corresponder a un PDF.")
 
     try:
         doc, ver = service.register_document(
             file_bytes=file_bytes,
-            filename=file.filename,
+            filename=filename,
             version_id=clean_version_id,
             nombre=nombre.strip(),
             family_id=family_id.strip() if family_id else "fam_reglamento_tg",
