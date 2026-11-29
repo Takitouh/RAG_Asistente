@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from contextlib import closing
 from pathlib import Path
 
 from normativa.corpus import db
@@ -19,6 +20,13 @@ def procedure_subsection(location: str) -> str | None:
 def structural_unit(chunk: RetrievedChunk) -> tuple:
     number = chunk.payload.get("articulo_numero")
     kind = chunk.payload.get("articulo_tipo", "reglamento")
+    if kind.startswith("formato_"):
+        payload = chunk.payload
+        start, end = payload.get("page_start"), payload.get("page_end")
+        if number is None or start is None or end is None:
+            return (chunk.version_id, chunk.chunk_id)
+        # El ordinal se reinicia por página. El rango conserva un fragmento multipágina indiviso.
+        return (chunk.version_id, kind, int(number), None, payload.get("document_id"), start, end)
     if number is None:
         return (chunk.version_id, chunk.chunk_id)
     section = procedure_subsection(chunk.location_hint) if kind == _ACTIVITY else None
@@ -47,14 +55,15 @@ def expand_normative_context(
     anchors: dict[tuple, RetrievedChunk] = {}
     for chunk in initial:
         unit = structural_unit(chunk)
-        if len(unit) == 4:
+        if len(unit) >= 4:
             anchors.setdefault(unit, chunk)
     if not anchors:
         return initial
 
     expanded = {chunk.chunk_id: chunk for chunk in initial}
-    with db.get_connection(db_path) as conn:
-        for (_, kind, number, subsection), seed in anchors.items():
+    with closing(db.get_connection(db_path)) as conn:
+        for unit, seed in anchors.items():
+            _, kind, number, subsection = unit[:4]
             if kind == _ACTIVITY and subsection is None:
                 continue
             distance = 1 if kind == _ACTIVITY else 0
@@ -70,11 +79,14 @@ def expand_normative_context(
                 location = row["location_hint"]
                 if row["id"] in expanded or (kind == _ACTIVITY and procedure_subsection(location) != subsection):
                     continue
-                expanded[row["id"]] = RetrievedChunk(
+                candidate = RetrievedChunk(
                     chunk_id=row["id"], version_id=version_id, score=seed.score,
                     payload={**dict(row), "origin": "context_expansion"},
                     text=row["texto"], location_hint=location,
                 )
+                if len(unit) > 4 and structural_unit(candidate) != unit:
+                    continue
+                expanded[row["id"]] = candidate
     if len(expanded) == len(initial):
         return initial
     return sorted(expanded.values(), key=_document_order)

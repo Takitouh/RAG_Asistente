@@ -1,0 +1,7 @@
+[
+  {"id": "S1-R01", "estado": "complete", "respuesta_esperada": "Verde. El registro está en la página física 2 de F-SYN-10.", "evidencia_requerida": ["form-calibracion"], "distractores": ["form-indice", "form-tablero"]},
+  {"id": "S1-R02", "estado": "complete", "respuesta_esperada": "Como máximo tres días hábiles. Se usa F-SYN-10 y firma la persona inspectora.", "evidencia_requerida": ["reg-excepcion", "reg-format", "proc-firma"], "evidencia_complementaria": ["reg-plazo"], "distractores": ["reg-plazo-historico"]},
+  {"id": "S1-R03", "estado": "complete", "respuesta_esperada": "La persona auxiliar comprueba el código y la persona coordinadora emite el acuse de recepción.", "evidencia_requerida": ["proc-comprueba", "proc-acuse"], "distractores": ["proc-despacho"]},
+  {"id": "S1-R04", "estado": "complete", "respuesta_esperada": "Se registra en el campo «Masa neta», en gramos (g).", "evidencia_requerida": ["form-medicion"], "distractores": ["form-indice", "form-tablero"]},
+  {"id": "S1-R05", "estado": "partial", "respuesta_esperada": "Recibe un sello plateado. El corpus no especifica el teléfono del archivo.", "evidencia_requerida": ["proc-firma"], "sin_evidencia": ["teléfono del archivo"], "distractores": ["proc-despacho"]}
+]

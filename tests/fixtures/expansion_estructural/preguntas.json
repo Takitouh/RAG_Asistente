@@ -1,0 +1,7 @@
+[
+  {"id": "S1-R01", "pregunta": "¿De qué color es la etiqueta de calibración de la cámara de sal y en qué página del formato F-SYN-10 se registra?"},
+  {"id": "S1-R02", "pregunta": "¿Cuánto plazo tiene un lote vitrificado para la revisión, qué formato se usa y quién firma el registro?"},
+  {"id": "S1-R03", "pregunta": "Según P-SYN-20, ¿quién comprueba el código y quién emite el acuse de recepción del lote de cerámica?"},
+  {"id": "S1-R04", "pregunta": "¿En qué campo y con qué unidad se registra la masa de la muestra en F-SYN-10?"},
+  {"id": "S1-R05", "pregunta": "¿Qué recibe el lote vitrificado en el registro de revisión y cuál es el teléfono del archivo?"}
+]

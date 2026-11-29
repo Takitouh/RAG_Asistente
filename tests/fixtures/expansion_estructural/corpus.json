@@ -1,0 +1,22 @@
+{
+  "documentos": [
+    {"document_id": "formato-syn-10", "version_id": "f-syn-10-v1", "codigo": "F-SYN-10", "nombre": "Registro de revisión de cerámica", "paginas": 5, "activa": true},
+    {"document_id": "procedimiento-syn-20", "version_id": "p-syn-20-v1", "codigo": "P-SYN-20", "nombre": "Recepción y revisión de cerámica", "paginas": 4, "activa": true},
+    {"document_id": "reglamento-syn-30", "version_id": "r-syn-30-v1", "codigo": "R-SYN-30", "nombre": "Reglamento del taller ficticio", "paginas": 3, "activa": true},
+    {"document_id": "reglamento-syn-30", "version_id": "r-syn-30-v0", "codigo": "R-SYN-30", "nombre": "Reglamento histórico del taller ficticio", "paginas": 2, "activa": false}
+  ],
+  "fragmentos": [
+    {"id": "form-indice", "version_id": "f-syn-10-v1", "tipo": "formato_seccion", "numero": 1, "pagina_inicial": 1, "pagina_final": 1, "ubicacion": "Control de revisión", "texto": "Índice. Control de revisión, calibración, firmas, masa y registro de recepción."},
+    {"id": "form-calibracion", "version_id": "f-syn-10-v1", "tipo": "formato_seccion", "numero": 1, "pagina_inicial": 2, "pagina_final": 2, "ubicacion": "Control de revisión", "texto": "Cámara de sal. En la página 2 del formato F-SYN-10 se registra la etiqueta de calibración de color verde."},
+    {"id": "form-tablero", "version_id": "f-syn-10-v1", "tipo": "formato_seccion", "numero": 1, "pagina_inicial": 3, "pagina_final": 3, "ubicacion": "Control de revisión", "texto": "Tablero de secado. La etiqueta de calibración de este tablero es de color rojo."},
+    {"id": "form-medicion", "version_id": "f-syn-10-v1", "tipo": "formato_seccion", "numero": 1, "pagina_inicial": 4, "pagina_final": 5, "ubicacion": "Control de revisión", "texto": "Ficha de medición. El campo se denomina «Masa neta». Continúa en la página siguiente: la masa de la muestra se registra en gramos (g)."},
+    {"id": "proc-comprueba", "version_id": "p-syn-20-v1", "tipo": "actividad_procedimiento", "numero": 1, "pagina_inicial": 1, "pagina_final": 1, "ubicacion": "7.1 Recepción / Actividad 1", "texto": "En la recepción del lote de cerámica, la persona auxiliar comprueba el código del lote."},
+    {"id": "proc-acuse", "version_id": "p-syn-20-v1", "tipo": "actividad_procedimiento", "numero": 2, "pagina_inicial": 2, "pagina_final": 2, "ubicacion": "7.1 Recepción / Actividad 2", "texto": "Verificado el código, la persona coordinadora emite el acuse de recepción del lote."},
+    {"id": "proc-despacho", "version_id": "p-syn-20-v1", "tipo": "actividad_procedimiento", "numero": 2, "pagina_inicial": 3, "pagina_final": 3, "ubicacion": "7.2 Despacho / Actividad 2", "texto": "En el despacho, el archivista emite el acuse de salida."},
+    {"id": "proc-firma", "version_id": "p-syn-20-v1", "tipo": "seccion_procedimiento", "numero": 8, "pagina_inicial": 4, "pagina_final": 4, "ubicacion": "Numeral 8. Registro de revisión", "texto": "La persona inspectora firma el registro de revisión en F-SYN-10. Los lotes vitrificados reciben un sello plateado en ese registro."},
+    {"id": "reg-plazo", "version_id": "r-syn-30-v1", "tipo": "reglamento", "numero": 4, "pagina_inicial": 1, "pagina_final": 1, "ubicacion": "Artículo 4", "texto": "La revisión de lotes se registra según el numeral 8 de P-SYN-20. El plazo general para la revisión es de cinco días hábiles."},
+    {"id": "reg-excepcion", "version_id": "r-syn-30-v1", "tipo": "reglamento", "numero": 4, "paragrafo": "1", "pagina_inicial": 2, "pagina_final": 2, "ubicacion": "Artículo 4 / Parágrafo 1", "texto": "Para un lote vitrificado, el plazo máximo de revisión es de tres días hábiles."},
+    {"id": "reg-format", "version_id": "r-syn-30-v1", "tipo": "reglamento", "numero": 4, "literal": "a", "pagina_inicial": 3, "pagina_final": 3, "ubicacion": "Artículo 4 / Literal a", "texto": "En toda revisión regulada por este artículo se utiliza el formato F-SYN-10."},
+    {"id": "reg-plazo-historico", "version_id": "r-syn-30-v0", "tipo": "reglamento", "numero": 4, "pagina_inicial": 2, "pagina_final": 2, "ubicacion": "Artículo 4", "texto": "El plazo de revisión para un lote vitrificado es de ocho días hábiles."}
+  ]
+}
