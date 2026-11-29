@@ -318,3 +318,23 @@ def test_generacion_real_ollama(tmp_path):
             assert cid in {c.chunk_id for c in result.citations}
             assert {c.version_id for c in result.citations} == {version}
             assert json.loads(trace.diagnostics_json)["provider"] == "ollama"
+
+
+def test_abstention_violations_are_traced_without_values(synthetic):
+    path, retriever = synthetic
+    raw = json.dumps({
+        "status": "out_of_scope", "answer": "", "used_chunk_ids": ["REF-1"],
+        "abstention_reason": None, "unanswered_parts": ["DATO PERSONAL SIMULADO"],
+    })
+    service = RAGService(db_path=path, retriever=retriever, provider=RecordingProvider(raw))
+    result = service.query("¿Cuánto dura la custodia del prisma?")
+    assert result.error_kind == "invalid_response"
+    trace = get_trace(result.trace_id, path)
+    assert trace is not None
+    diagnostics = json.loads(trace.diagnostics_json)
+    assert diagnostics["generation"]["validation"]["violations"] == [
+        {"field": "used_chunk_ids", "rule": "must_be_empty"},
+        {"field": "unanswered_parts", "rule": "must_be_empty"},
+        {"field": "abstention_reason", "rule": "required_for_abstention"},
+    ]
+    assert "DATO PERSONAL SIMULADO" not in trace.diagnostics_json

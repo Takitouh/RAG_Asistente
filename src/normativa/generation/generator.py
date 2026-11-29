@@ -5,14 +5,16 @@ import hashlib
 import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
+from pydantic_core import PydanticCustomError
 
 from normativa.config import Settings, settings
 from normativa.corpus.source_type import source_type
+from normativa.generation.diagnostic_capture import redact_model_output
 from normativa.generation.natural_cited import FORMAT_PROMPT, parse_natural_cited
 from normativa.generation.providers import (
     GenerationCompletion, GenerationError, GenerationRequest, GenerationTimeout, LLMProvider, get_llm_provider,
@@ -82,17 +84,35 @@ class GenerationResult(BaseModel):
     @model_validator(mode="after")
     def check_status(self) -> GenerationResult:
         if self.abstained:
-            if self.answer or self.used_chunk_ids or self.unanswered_parts or not self.abstention_reason:
-                raise ValueError("La abstención requiere un motivo y carece de afirmaciones y citas.")
+            violations = {field: "must_be_empty" for field in ("answer", "used_chunk_ids", "unanswered_parts")
+                          if getattr(self, field)}
+            if not self.abstention_reason:
+                violations["abstention_reason"] = "required_for_abstention"
+            if violations:
+                raise PydanticCustomError(
+                    "contract_coherence", "La abstención requiere un motivo y carece de afirmaciones y citas.",
+                    {"violations": violations},
+                )
         else:
-            if not self.answer or not self.used_chunk_ids or self.abstention_reason is not None:
-                raise ValueError("Una respuesta requiere texto, referencias y motivo de abstención nulo.")
+            violations = {field: "required_for_answer" for field in ("answer", "used_chunk_ids")
+                          if not getattr(self, field)}
+            if self.abstention_reason is not None:
+                violations["abstention_reason"] = "must_be_null_for_answer"
+            if violations:
+                raise PydanticCustomError(
+                    "contract_coherence", "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+                    {"violations": violations},
+                )
             if (self.status == ResponseStatus.PARTIAL) != bool(self.unanswered_parts):
-                raise ValueError("La lista de pendientes debe corresponder al estado parcial.")
+                rule = "required_for_partial" if self.status == ResponseStatus.PARTIAL else "must_be_empty_for_complete"
+                raise PydanticCustomError("contract_coherence", "La lista de pendientes debe corresponder al estado parcial.",
+                                          {"violations": {"unanswered_parts": rule}})
             if any(not item.strip() for item in self.unanswered_parts):
-                raise ValueError("Un pendiente está vacío.")
+                raise PydanticCustomError("contract_coherence", "Un pendiente está vacío.",
+                                          {"violations": {"unanswered_parts": "nonempty_items"}})
             if len(set(self.used_chunk_ids)) != len(self.used_chunk_ids):
-                raise ValueError("Hay referencias repetidas.")
+                raise PydanticCustomError("contract_coherence", "Hay referencias repetidas.",
+                                          {"violations": {"used_chunk_ids": "unique_references"}})
         return self
 
     @property
@@ -210,6 +230,7 @@ class NormativeGenerator:
     def __init__(
         self, provider: LLMProvider | None = None, config: Settings = settings,
         system_prompt: str | None = None, capture_request: bool = False,
+        capture_redacted_response: bool = False,
     ) -> None:
         if config.RAG_OUTPUT_TOKENS + config.RAG_TEMPLATE_RESERVE_TOKENS >= config.RAG_CONTEXT_TOKENS:
             raise ValueError("La reserva de salida y plantilla debe ser menor que la ventana.")
@@ -228,6 +249,7 @@ class NormativeGenerator:
         }[self.contract]
         self.prompt_id = hashlib.sha256(self.system_prompt.encode()).hexdigest()
         self._capture_request = capture_request
+        self.capture_redacted_response = capture_redacted_response
 
     @property
     def verification_enabled(self) -> bool:
@@ -326,6 +348,7 @@ class NormativeGenerator:
             system=self.system_prompt, prompt=prompt, schema=self._schema,
             context_tokens=self._config.RAG_CONTEXT_TOKENS, output_tokens=self._config.RAG_OUTPUT_TOKENS,
             capture=metrics if self._capture_request else None,
+            capture_redacted_response=self.capture_redacted_response,
         )
         metrics.update(
             contract=self.contract, input_characters=len(self.system_prompt) + len(prompt), input_utf8_bytes=input_bytes,
@@ -368,6 +391,7 @@ class NormativeGenerator:
 def complete_request(
     provider: LLMProvider, request: GenerationRequest, timings: dict[str, float], metrics: dict, clock: str,
 ) -> str:
+    request = replace(request, telemetry=metrics)
     capture = request.capture is not None
     if capture and provider.provider_name not in {"gemini", "openrouter"}:
         metrics["request"] = request.ollama_payload(provider.model_name)
@@ -379,6 +403,8 @@ def complete_request(
                 _record_usage(metrics, exc.completion)
                 if capture:
                     metrics["raw_content"] = exc.completion.text
+                if request.capture_redacted_response:
+                    metrics["redacted_original_response"] = redact_model_output(exc.completion.text)
             raise
         except TimeoutError as exc:
             raise GenerationTimeout("El proveedor agotó el tiempo de espera.", code="timeout") from exc
@@ -392,6 +418,8 @@ def complete_request(
         raw = completion
     if capture:
         metrics["raw_content"] = raw
+    if request.capture_redacted_response:
+        metrics["redacted_original_response"] = redact_model_output(raw)
     return raw
 
 
@@ -400,7 +428,8 @@ def parse_output(raw: str, metrics: dict, capture: bool, status_field: str) -> o
         parsed = json.loads(raw, parse_constant=_reject_json_constant)
     except (ValueError, TypeError) as exc:
         detail = f" (línea {exc.lineno}, columna {exc.colno})" if isinstance(exc, json.JSONDecodeError) else ""
-        raise GenerationError(f"La salida no es JSON válido{detail}.", code="invalid_json") from exc
+        raise GenerationError(f"La salida no es JSON válido{detail}.", code="invalid_json",
+                              violations=[{"field": "object", "rule": "valid_json"}]) from exc
     if capture:
         metrics["parsed_json"] = parsed
         if isinstance(parsed, dict):
@@ -411,18 +440,27 @@ def parse_output(raw: str, metrics: dict, capture: bool, status_field: str) -> o
 
 def contract_error(exc: ValidationError) -> GenerationError:
     errors = exc.errors(include_input=False, include_url=False)
-    coherence = next((item for item in errors if item["type"] == "value_error"), None)
+    coherence = next((item for item in errors if item["type"] == "contract_coherence"), None)
     if coherence:
-        location = ".".join(map(str, coherence["loc"]))
-        reason = str(coherence["ctx"]["error"])
-        return GenerationError(f"{location}: {reason}" if location else reason, code="field_incoherence")
-    details = ", ".join(
-        f"{'.'.join(map(str, item['loc'])) or 'raíz'} ({item['type']})"
-        for item in errors if item["type"] != "extra_forbidden"
-    )
-    extra = any(item["type"] == "extra_forbidden" for item in errors)
-    violations = ", ".join(filter(None, (details, "campos adicionales" if extra else "")))
-    return GenerationError(f"Incumplimiento del esquema: {violations}.", code="schema_violation")
+        prefix = "replacement" if coherence["loc"] == ("replacement",) else ""
+        violations = [
+            {"field": ".".join(filter(None, (prefix, field))), "rule": rule}
+            for field, rule in coherence["ctx"]["violations"].items()
+        ]
+        message = f'{prefix}: {coherence["msg"]}' if prefix else coherence["msg"]
+        return GenerationError(message, code="field_incoherence", violations=violations)
+    if any(item["type"] == "value_error" for item in errors):
+        return GenerationError("La respuesta incumple la coherencia del contrato.", code="field_incoherence",
+                               violations=[{"field": "object", "rule": "contract_coherence"}])
+    known_fields = set(GenerationResult.model_fields) | set(CompactResult.model_fields) | {"decision", "replacement"}
+    violations = [
+        {"field": ".".join(str(part) for part in item["loc"] if part in known_fields or isinstance(part, int))
+         or "object", "rule": item["type"]}
+        for item in errors
+    ]
+    details = ", ".join(f'{item["field"]} ({item["rule"]})' for item in violations)
+    return GenerationError(f"Incumplimiento del esquema: {details}.", code="schema_violation", violations=violations)
+
 
 def normalize_abstention(parsed: dict, query: str, metrics: dict) -> dict:
     pending = parsed.get("unanswered_parts")
@@ -450,7 +488,8 @@ def resolve_references(
         if unknown:
             if unknown & {chunk.chunk_id for chunk in retrieved_chunks}:
                 raise GenerationError("Se usó un ID de chunk en lugar de su referencia REF.",
-                                      code="reference_placement")
+                                      code="reference_placement",
+                                      violations=[{"field": "used_chunk_ids", "rule": "alias_required"}])
             if registered_references and (unresolved := unknown - existing):
                 existing.update(registered_references(unresolved))
         metrics["reference_validation"] = {
@@ -461,21 +500,30 @@ def resolve_references(
             "Hay referencias inexistentes o no reconocidas." if invalid - existing else
             "Hay referencias fuera del contexto autorizado.",
             code="reference_not_found" if invalid - existing else "reference_outside_context",
+            violations=[{"field": "used_chunk_ids", "rule": "alias_must_resolve_in_context"}],
         )
     answer = _INLINE_REFERENCES.sub(
         lambda match: "" if set(re.split(r"\s*,\s*", match[1].upper())) <= used else match[0],
         result.answer,
     ).strip()
-    visible = (answer, *result.unanswered_parts, result.abstention_reason or "")
-    misplaced = {alias.upper() for part in visible for alias in _ALIAS.findall(part)}
+    visible = {"answer": [answer], "unanswered_parts": result.unanswered_parts,
+               "abstention_reason": [result.abstention_reason or ""]}
+    alias_fields = {field for field, parts in visible.items() if any(_ALIAS.search(part) for part in parts)}
+    misplaced = {alias.upper() for field in alias_fields for part in visible[field] for alias in _ALIAS.findall(part)}
     if misplaced:
         raise GenerationError(
             "Hay referencias en la prosa fuera del contexto autorizado."
             if misplaced - references.keys() else "Hay referencias en un campo de texto.",
             code="reference_outside_context" if misplaced - references.keys() else "reference_placement",
+            violations=[{"field": field, "rule": "alias_in_prose"} for field in sorted(alias_fields)],
         )
-    if (not answer and not result.abstained) or any(_INTERNAL_LABEL.search(part) for part in visible):
-        raise GenerationError("La respuesta está vacía o contiene rótulos internos.", code="field_incoherence")
+    labels = [{"field": field, "rule": "internal_label_in_prose"} for field, parts in visible.items()
+              if any(_INTERNAL_LABEL.search(part) for part in parts)]
+    if not answer and not result.abstained:
+        labels.append({"field": "answer", "rule": "nonempty_after_alias_removal"})
+    if labels:
+        raise GenerationError("La respuesta está vacía o contiene rótulos internos.", code="field_incoherence",
+                              violations=labels)
     metrics["validation"] = {"accepted": True}
     return result.model_copy(update={
         "answer": answer,

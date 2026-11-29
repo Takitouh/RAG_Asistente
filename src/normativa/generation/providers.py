@@ -17,10 +17,12 @@ class GenerationError(RuntimeError):
 
     def __init__(
         self, message: str, completion: GenerationCompletion | None = None, *, code: str = "generation_error",
+        violations: list[dict] | None = None,
     ) -> None:
         super().__init__(message)
         self.completion = completion
         self.code = code
+        self.violations = violations or []
 
 
 class GenerationTimeout(GenerationError):
@@ -36,6 +38,14 @@ class GenerationRequest:
     output_tokens: int
     capture: dict | None = None
     timeout: float | None = None
+    telemetry: dict | None = None
+    capture_redacted_response: bool = False
+
+    def record_transport(self, **values: int | str) -> None:
+        if self.telemetry is not None:
+            self.telemetry.update(values)
+        if self.capture is not None and self.capture is not self.telemetry:
+            self.capture.update(values)
 
     def ollama_payload(self, model: str) -> dict:
         return {
@@ -127,16 +137,13 @@ class OllamaProvider:
         try:
             response = httpx.post(f"{self.base_url}/api/chat", json=payload, timeout=request.timeout or self.timeout)
         except httpx.TimeoutException as exc:
-            if request.capture is not None:
-                request.capture["provider_failure_type"] = type(exc).__name__
+            request.record_transport(provider_failure_type=type(exc).__name__)
             raise GenerationTimeout("Ollama agotó el tiempo de espera.", code="timeout") from exc
         except httpx.HTTPError as exc:
-            if request.capture is not None:
-                request.capture["provider_failure_type"] = type(exc).__name__
+            request.record_transport(provider_failure_type=type(exc).__name__)
             raise GenerationError("Falló la comunicación con Ollama.", code="provider_communication") from exc
 
-        if request.capture is not None:
-            request.capture["provider_http_status"] = response.status_code
+        request.record_transport(provider_http_status=response.status_code)
         if response.status_code == 429:
             raise GenerationError("Ollama alcanzó su límite de uso.", code="quota")
         if response.status_code in {408, 504}:

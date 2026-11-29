@@ -85,6 +85,8 @@ class RAGService:
             raise ValueError("Inyecte el generador o el proveedor, según corresponda.")
         self._retriever = retriever or NormativeRetriever(db_path=db_path, collection_name=settings.rag_collection)
         self._generator = generator or NormativeGenerator(provider=provider)
+        if getattr(self._generator, "capture_redacted_response", False) is True and trace_sink is None:
+            raise ValueError("La captura privada requiere un receptor de trazas separado.")
         self._db_path = db_path
         self._trace_sink = trace_sink
 
@@ -220,6 +222,7 @@ class RAGService:
                     result.error_kind = exc.code
                 stage_diagnostics["validation"] = {
                     "accepted": False, "classification": classification, "code": exc.code, "reason": error,
+                    **({"violations": exc.violations} if exc.violations else {}),
                 }
             else:
                 stage = ("verificación" if stage_diagnostics is verification_diagnostics else

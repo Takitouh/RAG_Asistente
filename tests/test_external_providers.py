@@ -130,6 +130,47 @@ def test_openrouter_embedded_quota_error(monkeypatch):
     provider = get_llm_provider(Settings(
         LLM_PROVIDER="openrouter", LLM_MODEL="liquid/lfm-3-1.7b:free", OPENROUTER_API_KEY=KEY,
     ))
+    metrics = {}
+    request = GenerationRequest("sistema", "pregunta", _SCHEMA, 10240, 1400)
     with pytest.raises(GenerationError) as error:
-        provider.complete(GenerationRequest("sistema", "pregunta", _SCHEMA, 10240, 1400))
+        complete_request(provider, request, {}, metrics, "generation_ms")
     assert error.value.code == "quota" and KEY not in str(error.value)
+    assert metrics == {"provider_http_status": 200, "provider_error_code": 429,
+                       "provider_finish_reason": "error"}
+
+
+def test_remote_status_and_transport_without_private_capture(config, monkeypatch):
+    provider = get_llm_provider(config)
+    metrics = {}
+    request = GenerationRequest("sistema", "pregunta", _SCHEMA, 10240, 1400)
+    monkeypatch.setattr(httpx, "post", lambda *a, **kw: httpx.Response(
+        503, json={"error": {"code": 503, "status": "UNAVAILABLE", "message": KEY}}))
+    with pytest.raises(GenerationError, match="indisponible"):
+        complete_request(provider, request, {}, metrics, "generation_ms")
+    assert metrics == {"provider_http_status": 503, "provider_error_code": 503,
+                       "provider_error_status": "UNAVAILABLE"}
+
+    def offline(*args, **kwargs):
+        raise httpx.ConnectError(KEY)
+
+    monkeypatch.setattr(httpx, "post", offline)
+    metrics = {}
+    with pytest.raises(GenerationError, match="indisponible"):
+        complete_request(provider, request, {}, metrics, "generation_ms")
+    assert metrics == {"provider_failure_type": "ConnectError"}
+
+
+def test_private_capture_retains_only_structure(config, monkeypatch):
+    raw = json.dumps({"status": "out_of_scope", "answer": "", "used_chunk_ids": [],
+                      "unanswered_parts": ["dato sensible simulado"], "abstention_reason": "Nombre y apellidos",
+                      "identificador personal": "private value"})
+    monkeypatch.setattr(httpx, "post", lambda *a, **kw: httpx.Response(200, json=envelope(config, raw)))
+    request = GenerationRequest("sistema", "pregunta", _SCHEMA, 10240, 1400, capture_redacted_response=True)
+    metrics = {}
+    complete_request(get_llm_provider(config), request, {}, metrics, "generation_ms")
+    assert metrics["redacted_original_response"] == {
+        "format": "json_object", "extra_field_count": 1,
+        "fields": {"status": "out_of_scope", "answer": "", "used_chunk_ids": [],
+                   "unanswered_parts": ["[valor omitido]"], "abstention_reason": "[texto omitido]"},
+    }
+    assert KEY not in str(metrics) and "Nombre" not in str(metrics)

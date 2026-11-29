@@ -62,3 +62,50 @@ LLM_PROVIDER=ollama LLM_MODEL=qwen2.5:7b RUN_OLLAMA_INTEGRATION=1 .venv/bin/pyth
 ```
 
 La comprobación con credenciales de cuenta, las cuotas efectivas y la validación institucional externa quedan para la ejecución del usuario.
+
+## Cierre de la integración
+
+Gemini 3.1 Flash-Lite es el candidato para la comparación institucional y Ollama sigue disponible como alternativa local y valor predeterminado. La elección del proveedor sigue siendo explícita mediante la configuración. Esta intervención conserva el contrato legacy y la recuperación del candidato.
+
+### Trazabilidad y privacidad
+
+La traza ordinaria registra el estado HTTP remoto, la clase de excepción de transporte, el código y estado de error remoto reconocidos y los motivos de finalización disponibles. Los rechazos de contrato registran el nombre del campo y la regla incumplida, sin el valor devuelto. Por ejemplo, `used_chunk_ids / must_be_empty` identifica citas en una abstención. La API y el chat siguen mostrando la clasificación pública del error.
+
+La captura reducida está disponible solo mediante un receptor de trazas separado. Conserva del JSON original los campos previstos, el estado, los valores vacíos o nulos, la presencia de texto y los alias válidos de citas. Omite la prosa, los nombres de campos no reconocidos, los identificadores personales y las credenciales. Ante JSON malformado conserva la clasificación. El ejecutor expone únicamente esta proyección y la telemetría. Lee las consultas por ID desde SQLite en modo de solo lectura y usa un snapshot temporal del corpus sin trazas históricas. La salida se guarda con permisos de propietario.
+
+Tras obtener autorización para los casos y sus pasajes, el comando admite una opción `--traza` por intento. El siguiente ejemplo usa un marcador para evitar repetir la ejecución de cierre por accidente.
+
+```sh
+umask 077
+mkdir -p data/diagnosticos/cierre_proveedores
+LLM_PROVIDER=gemini LLM_MODEL=gemini-3.1-flash-lite RAG_GENERATION_CONTRACT=legacy RAG_VERIFICATION_ENABLED=false .venv/bin/python -m scripts.diagnosticar_generacion_privada --confirmar-envio --traza ID_AUTORIZADO --salida data/diagnosticos/cierre_proveedores/nuevo.json
+```
+
+### Presupuesto comprobado
+
+El techo de selección es **8.584** unidades estimadas, resultado de restar **1.400** de salida y **256** de plantilla a la ventana de **10.240**. Para Gemini se sumaron los bytes UTF-8 del sistema, la consulta con evidencia y los **684 bytes** del esquema serializado. La traza de entrada vuelve a sumar los 256 de plantilla y se compara con el máximo de entrada de **8.840**. Ollama utilizó BPE Qwen2 en esas trazas. El conteo reportado por Gemini se obtiene después de la llamada y se comprueba antes de aceptar la salida.
+
+Se reconstruyeron fuera de línea los diez contextos emparejados con el orden previo y los IDs de semillas y expansión. Coincidieron los diez contextos seleccionados, las **33 exclusiones** y los valores de `estimated_input_tokens` de Gemini. Hubo cero exclusiones de presupuesto en Ollama. Las tres diferencias de expansión de C7 y C9 se excluyeron de esa atribución. En nueve respuestas históricas con uso reportado, Gemini informó **1.586–2.016 tokens de entrada** frente a **6.995–8.831 unidades estimadas**. La diferencia es la sobreestimación esperable al usar bytes como cota conservadora. No se encontró un defecto de cálculo ni se amplió el presupuesto.
+
+### Reproducción autorizada
+
+Se envió **una solicitud por caso** con Gemini 3.1 Flash-Lite y los pasajes seleccionados por la recuperación estable. El diagnóstico saneado quedó en `data/diagnosticos/cierre_proveedores/c6_c10.json`, con permisos 0600, fuera de Git.
+
+| Caso | Resultado observado |
+|---|---|
+| C6 | HTTP remoto 200, `STOP`, modelo confirmado y validación aceptada como `partial`, en 7,28 s. Conservó dos alias y un pendiente. El resultado acredita validación estructural del intento. |
+| C10 | HTTP remoto 503 y error remoto `503 UNAVAILABLE`, en 14,30 s. Se clasificó como `provider_unavailable`. La respuesta de error llegó antes de disponer de una generación que pudiera pasar al contrato. |
+
+Estos intentos no resuelven retrospectivamente las dos ambigüedades antiguas. El HTTP remoto de C6 y el JSON rechazado de C10 permanecen ausentes de las trazas históricas.
+
+### Verificación de cierre
+
+| Comprobación | Resultado |
+|---|---|
+| Regresión completa `LLM_PROVIDER=ollama LLM_MODEL=qwen2.5:7b .venv/bin/python -m pytest -q -ra` | 291 aprobadas, 7 integraciones optativas omitidas y una advertencia de Starlette. |
+| Regresión dirigida con `RUN_OLLAMA_INTEGRATION=1`, `tests/test_etapa3_rag.py` y `tests/test_external_providers.py` | 50 aprobadas. Incluye la integración real de Ollama y los casos simulados de transporte y contrato externo. |
+| `npm --prefix frontend test` y `npm --prefix frontend run build` | 31 pruebas aprobadas y build completado. |
+| Validadores de ambas colecciones | 565 puntos por colección y cero discrepancias o pendientes. |
+| Selección de proveedor | La fábrica resolvió los tres nombres y modelos configurados. Gemini y Ollama tuvieron ejecución real en esta intervención. OpenRouter se verificó mediante simulación. Su clave no estaba configurada en el entorno. |
+
+El ejecutor privado y la proyección del JSON están en `scripts/diagnosticar_generacion_privada.py` y `src/normativa/generation/diagnostic_capture.py`. La telemetría y el diagnóstico de validación se incorporaron a `providers.py`, `external.py`, `generator.py` y `rag_service.py`. Se ampliaron las pruebas en `tests/test_external_providers.py` y `tests/test_etapa3_rag.py`.

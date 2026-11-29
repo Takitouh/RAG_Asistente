@@ -29,6 +29,20 @@ def _http_failure(status: int) -> GenerationError:
     return GenerationError("El proveedor rechazó la solicitud de generación.", code="provider_request")
 
 
+def _record_remote_error(request: GenerationRequest, error: object) -> int | None:
+    if not isinstance(error, dict):
+        return None
+    code = error.get("code")
+    if type(code) is int and 100 <= code <= 599:
+        request.record_transport(provider_error_code=code)
+    status = error.get("status")
+    if status in ("UNAVAILABLE", "INTERNAL", "DEADLINE_EXCEEDED", "RESOURCE_EXHAUSTED", "INVALID_ARGUMENT",
+                  "PERMISSION_DENIED", "UNAUTHENTICATED", "NOT_FOUND", "FAILED_PRECONDITION", "ABORTED",
+                  "CANCELLED", "UNKNOWN"):
+        request.record_transport(provider_error_status=status)
+    return code if type(code) is int else None
+
+
 class ExternalProvider:
     provider_name: str
 
@@ -43,7 +57,7 @@ class ExternalProvider:
     def _headers(self, key: str) -> dict[str, str]:
         raise NotImplementedError
 
-    def _completion(self, envelope: dict) -> GenerationCompletion:
+    def _completion(self, envelope: dict, request: GenerationRequest) -> GenerationCompletion:
         raise NotImplementedError
 
     def complete(self, request: GenerationRequest) -> GenerationCompletion:
@@ -59,23 +73,28 @@ class ExternalProvider:
         try:
             response = httpx.post(url, json=payload, headers=self._headers(key),
                                   timeout=request.timeout or self.timeout)
-        except httpx.TimeoutException:
+        except httpx.TimeoutException as exc:
+            request.record_transport(provider_failure_type=type(exc).__name__)
             raise GenerationTimeout("El proveedor agotó el tiempo de espera.", code="timeout") from None
-        except httpx.HTTPError:
+        except httpx.HTTPError as exc:
+            request.record_transport(provider_failure_type=type(exc).__name__)
             raise GenerationError("El proveedor está temporalmente indisponible.", code="provider_unavailable") from None
 
-        if request.capture is not None:
-            request.capture["provider_http_status"] = response.status_code
+        request.record_transport(provider_http_status=response.status_code)
         if not response.is_success:
+            try:
+                _record_remote_error(request, response.json().get("error"))
+            except (ValueError, AttributeError):
+                pass
             raise _http_failure(response.status_code)
         try:
             envelope = response.json()
             if not isinstance(envelope, dict):
                 raise TypeError
             if "error" in envelope:
-                code = envelope["error"].get("code")
+                code = _record_remote_error(request, envelope["error"])
                 raise _http_failure(code if type(code) is int else 502)
-            result = self._completion(envelope)
+            result = self._completion(envelope, request)
         except (ValueError, TypeError, KeyError, AttributeError, IndexError):
             raise GenerationError("El proveedor devolvió una respuesta incompatible.", code="provider_protocol") from None
         visible = (result.text, result.reported_model, result.reported_backend, result.provider_finish_reason)
@@ -111,12 +130,12 @@ class GeminiProvider(ExternalProvider):
     def _headers(self, key: str) -> dict[str, str]:
         return {"x-goog-api-key": key}
 
-    def _completion(self, envelope: dict) -> GenerationCompletion:
+    def _completion(self, envelope: dict, request: GenerationRequest) -> GenerationCompletion:
         candidate = (envelope.get("candidates") or [{}])[0]
         parts = candidate.get("content", {}).get("parts", [])
-        reason = candidate.get("finishReason") or (
-            "blocked" if envelope.get("promptFeedback", {}).get("blockReason") else None
-        )
+        block_reason = envelope.get("promptFeedback", {}).get("blockReason")
+        reason = candidate.get("finishReason")
+        native_reason = reason or block_reason
         text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
         usage = envelope.get("usageMetadata", {})
         visible = _tokens(usage, "candidatesTokenCount")
@@ -124,9 +143,9 @@ class GeminiProvider(ExternalProvider):
         return GenerationCompletion(
             final_content(text), _tokens(usage, "promptTokenCount"),
             visible + thoughts if visible is not None else None,
-            "stop" if reason == "STOP" else "length" if reason == "MAX_TOKENS" else "blocked" if reason else None,
+            "stop" if reason == "STOP" else "length" if reason == "MAX_TOKENS" else "blocked" if native_reason else None,
             reported_model=_label(envelope.get("modelVersion")),
-            provider_finish_reason=_label(reason),
+            provider_finish_reason=_label(native_reason),
         )
 
 
@@ -152,10 +171,13 @@ class OpenRouterProvider(ExternalProvider):
     def _headers(self, key: str) -> dict[str, str]:
         return {"Authorization": f"Bearer {key}"}
 
-    def _completion(self, envelope: dict) -> GenerationCompletion:
+    def _completion(self, envelope: dict, request: GenerationRequest) -> GenerationCompletion:
         choice = envelope["choices"][0]
         if "error" in choice:
-            code = choice["error"].get("code")
+            reason = _label(choice.get("native_finish_reason")) or _label(choice.get("finish_reason"))
+            if reason:
+                request.record_transport(provider_finish_reason=reason)
+            code = _record_remote_error(request, choice["error"])
             raise _http_failure(code if type(code) is int else 502)
         message = choice.get("message", {})
         reason = choice.get("finish_reason")
