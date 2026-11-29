@@ -190,6 +190,9 @@ def _record_usage(metrics: dict, completion: GenerationCompletion) -> None:
     metrics.update({key: value for key, value in {
         "input_tokens": completion.input_tokens, "output_tokens": completion.output_tokens,
         "done_reason": completion.done_reason,
+        "reported_model": completion.reported_model,
+        "reported_backend": completion.reported_backend,
+        "provider_finish_reason": completion.provider_finish_reason,
     }.items() if value is not None})
     if completion.provider_metrics:
         metrics["ollama_metrics"] = completion.provider_metrics
@@ -267,12 +270,13 @@ class NormativeGenerator:
         )
 
     def _budget(self):
-        method, count = token_counter(self._config, self.provider.provider_name)
-        # format se transmite como gramática aparte. Reservarlo explícitamente
-        # en el modo optimizado, además del margen para la plantilla de chat.
+        provider_name = self.provider.provider_name
+        method, count = token_counter(self._config, provider_name)
+        # Los proveedores externos pueden contabilizar el esquema en la entrada.
+        reserve_schema = method == "qwen2_bpe" or provider_name in {"gemini", "openrouter"}
         schema = (
             count(json.dumps(self._schema, separators=(",", ":")))
-            if method == "qwen2_bpe" and self._schema is not None else 0
+            if self._schema is not None and reserve_schema else 0
         )
         fixed = count(self.system_prompt) + schema
         return method, count, fixed, schema
@@ -365,7 +369,7 @@ def complete_request(
     provider: LLMProvider, request: GenerationRequest, timings: dict[str, float], metrics: dict, clock: str,
 ) -> str:
     capture = request.capture is not None
-    if capture:
+    if capture and provider.provider_name not in {"gemini", "openrouter"}:
         metrics["request"] = request.ollama_payload(provider.model_name)
     with elapsed(timings, clock):
         try:

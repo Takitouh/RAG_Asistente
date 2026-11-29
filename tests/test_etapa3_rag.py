@@ -229,8 +229,14 @@ def test_presupuesto_omite_fragmento_entero_y_rechaza_su_cita(synthetic):
     assert diagnostics["generation"]["validation"]["code"] == "reference_outside_context"
 
 
-@pytest.mark.parametrize("error", [TimeoutError("timeout simulado"), RuntimeError("falla simulada")])
-def test_error_tecnico_http_y_traza(synthetic, error):
+@pytest.mark.parametrize(("error", "http_status", "error_kind"), [
+    (TimeoutError("timeout simulado"), 504, "timeout"),
+    (RuntimeError("falla simulada"), 503, None),
+    (GenerationError("simulado", code="provider_unavailable"), 503, "provider_unavailable"),
+    (GenerationError("simulado", code="quota"), 429, "quota"),
+    (GenerationError("simulado", code="field_incoherence"), 503, "invalid_response"),
+])
+def test_error_tecnico_http_y_traza(synthetic, error, http_status, error_kind):
     path, retriever = synthetic
     provider = RecordingProvider(error=error)
     service = RAGService(db_path=path, retriever=retriever, provider=provider)
@@ -238,8 +244,9 @@ def test_error_tecnico_http_y_traza(synthetic, error):
     app.include_router(query_router)
     app.dependency_overrides[get_rag_service] = lambda: service
     response = TestClient(app).post("/api/query", json={"query": "¿Cuánto dura la custodia del prisma?"})
-    assert response.status_code == 503
+    assert response.status_code == http_status
     result = response.json()
+    assert result["error_kind"] == error_kind
     assert result["status"] == "technical_error" and not result["abstained"]
     assert "trace_id" not in result
     with db.get_connection(path) as conn:

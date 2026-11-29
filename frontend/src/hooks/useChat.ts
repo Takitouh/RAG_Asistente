@@ -51,9 +51,16 @@ export function useChat() {
     } catch (err) {
       const unavailable = err instanceof ApiError &&
         (err.status === 0 || [502, 503, 504].includes(err.status) && err.data?.status !== 'technical_error');
-      const errorMessageText = unavailable
+      const errorMessages: Record<string, string> = {
+        invalid_response: 'El asistente no pudo validar la respuesta generada.',
+        provider_unavailable: 'El proveedor de generación está temporalmente indisponible.',
+        quota: 'El proveedor alcanzó su límite de uso o cuota.',
+        timeout: 'El proveedor agotó el tiempo de espera.',
+      };
+      const errorKind = err instanceof ApiError ? err.data?.error_kind : undefined;
+      const errorMessageText = errorMessages[errorKind] ?? (unavailable
         ? 'El asistente está temporalmente fuera de servicio. Puedes volver a enviar tu pregunta en unos segundos.'
-        : 'No pudimos completar la consulta. Intenta nuevamente.';
+        : 'No pudimos completar la consulta.');
       setCurrentError(errorMessageText);
 
       const errorMessage: ChatMessageItem = {
@@ -62,7 +69,7 @@ export function useChat() {
         text: errorMessageText,
         timestamp: new Date().toISOString(),
         error: true,
-        status: unavailable ? 'unavailable' : 'technical_error',
+        status: unavailable || errorKind === 'provider_unavailable' ? 'unavailable' : 'technical_error',
       };
 
       setMessages((prev) => [...prev, errorMessage]);

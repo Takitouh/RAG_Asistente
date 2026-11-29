@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "ollama"
     LLM_TIMEOUT_SECONDS: float = Field(default=120.0, gt=0)
     LLM_MODEL: str = "qwen2.5:7b"
+    GOOGLE_API_KEY: SecretStr = SecretStr("")
+    OPENROUTER_API_KEY: SecretStr = SecretStr("")
     LLM_THINKING: Literal["default", "off", "on"] = "default"
     EMBED_MODEL: str = "bge-m3"
     QDRANT_URL: str = "http://localhost:6333"

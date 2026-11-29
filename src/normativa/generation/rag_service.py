@@ -36,6 +36,7 @@ class RAGResponse:
     citations: list[Citation] = field(default_factory=list)
     status: ResponseStatus = ResponseStatus.INSUFFICIENT
     abstention_reason: str | None = None
+    error_kind: str | None = None
     disclaimer: str = _DISCLAIMER
     trace_id: str = ""
     retrieval_ms: float = 0.0
@@ -210,6 +211,13 @@ class RAGService:
                     classification = "structural_validation"
                 elif exc.code.startswith("reference_"):
                     classification = "reference_validation"
+                if (classification in {"structural_validation", "reference_validation"}
+                        or exc.code in {"incomplete_generation", "provider_protocol"}):
+                    result.error_kind = "invalid_response"
+                elif exc.code in {"provider_communication", "provider_unavailable"}:
+                    result.error_kind = "provider_unavailable"
+                elif exc.code in {"quota", "timeout"}:
+                    result.error_kind = exc.code
                 stage_diagnostics["validation"] = {
                     "accepted": False, "classification": classification, "code": exc.code, "reason": error,
                 }

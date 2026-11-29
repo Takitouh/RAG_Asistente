@@ -314,8 +314,11 @@ def diagnose_natural(config: Settings, question: str, chunk_ids: list[str], prov
 
 
 def diagnostic_secrets(config: Settings) -> set[str]:
-    return {value for value in (config.ADMIN_API_KEY, *(value for key, value in os.environ.items()
-        if re.search(r"(?:PASSWORD|SECRET|API_KEY|ACCESS_TOKEN)$", key, re.I))) if value}
+    configured = (config.ADMIN_API_KEY, config.GOOGLE_API_KEY.get_secret_value(),
+                  config.OPENROUTER_API_KEY.get_secret_value())
+    environment = (value for key, value in os.environ.items()
+                   if re.search(r"(?:PASSWORD|SECRET|API_KEY|ACCESS_TOKEN)$", key, re.I))
+    return {value for value in (*configured, *environment) if value}
 
 
 def diagnostic_configuration(config: Settings) -> dict:
@@ -402,6 +405,8 @@ def main(argv: list[str] | None = None) -> int:
             if (args.perfil != "actual" or args.contrato or args.verificacion
                     or args.embeddings == "contextual" or args.prompt):
                 cli.error("Usa --matriz con el perfil actual, embeddings originales y su propio contrato y prompt.")
+            if settings.LLM_PROVIDER.strip().lower() in {"gemini", "openrouter"}:
+                cli.error("Las matrices históricas requieren LLM_PROVIDER=ollama.")
             args.embeddings = "original"
             args.contrato = (
                 "natural_cited" if args.matriz in {"H1", "H2"} else "legacy" if args.matriz == "A" else "corrected"

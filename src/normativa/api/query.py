@@ -60,6 +60,7 @@ class QueryResponse(BaseModel):
     abstention_reason: str | None
     disclaimer: str
     latency_ms: float
+    error_kind: str | None = None
     response_type: str = "normative"  # "greeting", "normative", "clarification", "abstention"
     clarification_needed: bool = False
     clarification_question: str | None = None
@@ -77,7 +78,13 @@ def get_rag_service() -> RAGService:
 
 
 _slots = BoundedSemaphore(settings.MAX_CONCURRENT_QUERIES)
-_TECHNICAL_ERROR = "No pudimos completar la consulta. Intenta nuevamente."
+_TECHNICAL_ERROR = "No pudimos completar la consulta."
+_GENERATION_ERRORS = {
+    "invalid_response": (503, "El asistente no pudo validar la respuesta generada."),
+    "provider_unavailable": (503, "El proveedor de generación está temporalmente indisponible."),
+    "quota": (429, "El proveedor alcanzó su límite de uso o cuota."),
+    "timeout": (504, "El proveedor agotó el tiempo de espera."),
+}
 _INTERNAL = re.compile(
     r"\b(?:REF-\d+|used_chunk_ids|abstention_reason|answered_parts|unanswered_parts|"
     r"clarification_question|trace_id|version_id|chunk_id|EVIDENCIA_USADA)\b", re.I,
@@ -93,7 +100,9 @@ def public_text(text: str | None, internal_ids: set[str]) -> str | None:
     return text
 
 
-@query_router.post("/query", response_model=QueryResponse, responses={503: {"model": QueryResponse}})
+@query_router.post("/query", response_model=QueryResponse, responses={
+    429: {"model": QueryResponse}, 503: {"model": QueryResponse}, 504: {"model": QueryResponse},
+})
 def query_normativa(
     request: QueryRequest,
     service: RAGService = Depends(get_rag_service),
@@ -145,9 +154,11 @@ def query_normativa(
         citations_out.append(CitationOut(**fields))
 
     technical = result.status == ResponseStatus.TECHNICAL_ERROR
+    status_code, error_message = _GENERATION_ERRORS.get(result.error_kind, (503, _TECHNICAL_ERROR))
     response = QueryResponse(
         status=result.status,
-        answer=_TECHNICAL_ERROR if technical else public_text(result.answer, internal_ids) or "",
+        error_kind=result.error_kind,
+        answer=error_message if technical else public_text(result.answer, internal_ids) or "",
         document_name=public_text(result.document_name, internal_ids),
         citations=citations_out,
         abstained=result.abstained,
@@ -161,5 +172,5 @@ def query_normativa(
         unanswered_parts=[public_text(part, internal_ids) or "" for part in result.unanswered_parts],
     )
     if technical:
-        return JSONResponse(status_code=503, content=response.model_dump(mode="json"))
+        return JSONResponse(status_code=status_code, content=response.model_dump(mode="json"))
     return response

@@ -1,4 +1,4 @@
-"""Proveedores locales de generación estructurada."""
+"""Interfaz de generación y proveedores locales."""
 from __future__ import annotations
 
 import re
@@ -53,6 +53,9 @@ class GenerationCompletion:
     output_tokens: int | None
     done_reason: str | None
     provider_metrics: dict | None = None
+    reported_model: str | None = None
+    reported_backend: str | None = None
+    provider_finish_reason: str | None = None
 
 
 class LLMProvider(Protocol):
@@ -134,6 +137,10 @@ class OllamaProvider:
 
         if request.capture is not None:
             request.capture["provider_http_status"] = response.status_code
+        if response.status_code == 429:
+            raise GenerationError("Ollama alcanzó su límite de uso.", code="quota")
+        if response.status_code in {408, 504}:
+            raise GenerationTimeout("Ollama agotó el tiempo de espera.", code="timeout")
         try:
             response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -220,4 +227,13 @@ def get_llm_provider(config: Settings) -> LLMProvider:
                               config.LLM_THINKING)
     if provider in {"simulated", "mock"}:
         return SimulatedLLMProvider()
+    if provider in {"gemini", "openrouter"}:
+        from normativa.generation.external import GeminiProvider, OpenRouterProvider
+
+        if config.RAG_GENERATION_CONTRACT != "legacy" or config.RAG_VERIFICATION_ENABLED:
+            raise GenerationError("El proveedor externo requiere el contrato legacy sin verificador.",
+                                  code="provider_configuration")
+        if provider == "gemini":
+            return GeminiProvider(config.LLM_MODEL, config.GOOGLE_API_KEY, config.LLM_TIMEOUT_SECONDS)
+        return OpenRouterProvider(config.LLM_MODEL, config.OPENROUTER_API_KEY, config.LLM_TIMEOUT_SECONDS)
     raise GenerationError(f"Proveedor generativo desconocido: {provider}")
