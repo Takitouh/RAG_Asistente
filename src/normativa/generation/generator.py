@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from normativa.config import Settings, settings
+from normativa.corpus.source_type import source_type
 from normativa.generation.natural_cited import FORMAT_PROMPT, parse_natural_cited
 from normativa.generation.providers import (
     GenerationCompletion, GenerationError, GenerationRequest, GenerationTimeout, LLMProvider, get_llm_provider,
@@ -250,7 +251,7 @@ class NormativeGenerator:
     def _prompt(query: str, chunks: list[RetrievedChunk], incomplete_units: set[tuple]) -> str:
         evidence = [
             {"id": alias, "documento": chunk.payload.get("document_name"),
-             "tipo_fuente": chunk.payload.get("perfil_procesamiento"),
+             "tipo_fuente": source_type(chunk.payload.get("articulo_tipo")) or "documento_general",
              "ubicacion": chunk.location_hint, "literal": chunk.payload.get("inciso_marker"),
              "unidad_incompleta": int(structural_unit(chunk) in incomplete_units), "texto": chunk.text}
             for alias, chunk in context_references(chunks).items()

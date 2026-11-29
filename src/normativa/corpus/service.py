@@ -134,6 +134,7 @@ class CorpusService:
             report_json=None,
             chunks_count=0,
             file_hash=sha256,
+            perfil_procesamiento=family.perfil_procesamiento,
             family_name=family.nombre,
             categoria_id=family.categoria_id,
             categoria_nombre=family.categoria_nombre,
