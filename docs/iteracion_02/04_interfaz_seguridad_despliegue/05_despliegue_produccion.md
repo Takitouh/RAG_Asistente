@@ -22,12 +22,14 @@ install -m 600 /dev/null "$HOME/.config/normativa-tg/admin.key"
 .venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(48))' > "$HOME/.config/normativa-tg/admin.key"
 ```
 
-Guardar la clave en el gestor local autorizado del responsable. Mantenerla fuera de Git, correo y chat. Para iniciar o reiniciar el servicio en una ventana propia:
+Guardar la clave en el gestor local autorizado del responsable. Mantenerla fuera de Git, correo y chat. Para iniciar o reiniciar el perfil seleccionado, configurar `GOOGLE_API_KEY` en el entorno privado de FastAPI y sustituir el origen de ejemplo por el origen HTTPS real:
 
 ```sh
 export ADMIN_API_KEY="$(cat "$HOME/.config/normativa-tg/admin.key")"
 export APP_ENV=production
-export PUBLIC_ORIGIN=https://colombiandev.software
+export PUBLIC_ORIGIN=https://normativa.example.org
+export LLM_PROVIDER=gemini
+export LLM_MODEL=gemini-3.1-flash-lite
 uv run --offline --no-sync uvicorn normativa.api.main:app \
   --host 127.0.0.1 --port 8000 --workers 1 \
   --limit-concurrency 32 --no-proxy-headers --no-server-header
@@ -50,4 +52,4 @@ El perfil opcional `docker-compose.prod.yml` usa contenedores internos para Olla
 
 ## Selección explícita del proveedor
 
-El perfil académico usa `LLM_PROVIDER=ollama` y `LLM_MODEL=qwen2.5:7b`. Para una modalidad externa autorizada, definir `LLM_PROVIDER=gemini` y `LLM_MODEL=gemini-3.1-flash-lite` en el entorno de FastAPI o del servicio `app` de Compose. Guardar `GOOGLE_API_KEY` únicamente en su entorno privado. OpenRouter usa `LLM_PROVIDER=openrouter`, un ID de modelo explícito y `OPENROUTER_API_KEY`. Los tres modos requieren Ollama con BGE-M3 para la recuperación. [Guía de proveedores](../03_motor_rag/23_proveedores_generativos.md)
+La alternativa local y predeterminada del repositorio usa `LLM_PROVIDER=ollama` y `LLM_MODEL=qwen2.5:7b`. Para el despliegue seleccionado, definir `LLM_PROVIDER=gemini` y `LLM_MODEL=gemini-3.1-flash-lite` en el entorno de FastAPI o del servicio `app` de Compose. Guardar `GOOGLE_API_KEY` únicamente en su entorno privado. OpenRouter usa `LLM_PROVIDER=openrouter`, un ID de modelo explícito y `OPENROUTER_API_KEY`. Los tres modos requieren Ollama con BGE-M3 para la recuperación. [Guía de proveedores](../03_motor_rag/23_proveedores_generativos.md)

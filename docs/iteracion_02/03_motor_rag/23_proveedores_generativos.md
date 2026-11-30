@@ -1,5 +1,7 @@
 # Proveedores generativos para el cierre del motor
 
+> Registro histórico de integración. Para la configuración seleccionada de 1.0.0 y el alcance de la validación definitiva, consultar las [notas de versión](../../entrega_final/11_notas_version_1_0_0.md).
+
 `feature/external-llm-providers` parte de `main@9301735`. Ollama y `qwen2.5:7b` siguen siendo los valores predeterminados de la entrega académica. Gemini y OpenRouter se seleccionan explícitamente desde el backend para una modalidad independiente. El cambio se limita al proveedor generativo, sus métricas y la comunicación de errores. BGE-M3 continúa en Ollama local para producir el vector de cada consulta. Qdrant, SQLite, la autorización de fuentes, S1, las instrucciones normativas y la validación legacy siguen en el flujo compartido.
 
 ## Modelos y configuración

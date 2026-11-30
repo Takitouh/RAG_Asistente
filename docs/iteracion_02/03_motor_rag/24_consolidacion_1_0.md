@@ -32,10 +32,10 @@ Las ramas actúan como archivo de código, pruebas e informes. Los documentos ve
 
 El ZIP se genera a partir del commit candidato mediante selección explícita de archivos versionados. Contiene código de aplicación, configuración de muestra, instrucciones y herramientas de operación. Excluye los PDF del corpus, las bases, las trazas, los respaldos, los resultados crudos, los entornos locales, la caché y las credenciales. El contenido del ZIP se compila siguiendo el [README](../../../README.md). Los datos autorizados se preparan por separado según el [manual técnico](../../entrega_final/07_manual_tecnico.md) y la [guía de producción](../04_interfaz_seguridad_despliegue/05_despliegue_produccion.md).
 
-Para reproducir su selección desde la raíz en el commit candidato:
+Para reproducir la selección del archivo histórico desde la raíz del repositorio:
 
 ```sh
-git archive --format=zip --prefix=normativa-tg-1.0.0/ --output=normativa-tg-1.0.0-candidato.zip HEAD \
+git archive --format=zip --prefix=normativa-tg-1.0.0/ --output=normativa-tg-1.0.0-candidato-reconstruido.zip f6b48e2 \
   README.md .env.example .dockerignore Dockerfile docker-compose.yml docker-compose.prod.yml pyproject.toml uv.lock \
   src frontend docs/entrega_final/07_manual_tecnico.md \
   docs/iteracion_02/03_motor_rag/02_flujo_rag_proveedor.md \
@@ -66,4 +66,4 @@ git archive --format=zip --prefix=normativa-tg-1.0.0/ --output=normativa-tg-1.0.
 | Integridad antes y después | Huellas coincidentes de SQLite y de ID, payload y vector de ambas colecciones. SQLite reportó `ok` y claves foráneas válidas. Se conservaron **565 chunks, 384 activos, 13 versiones, 12 activas, 74 artículos de 2021 y 293 trazas**. |
 | Comparación de código contra `c8ea352` | Sin diferencias en `src/`, `frontend/`, `scripts/`, `tests/` ni en los archivos Compose. |
 
-La validación del banco definitivo de 30 preguntas y la creación del tag quedan fuera de este candidato. Los registros detallados de las verificaciones se conservan en `data/diagnosticos/consolidacion_1_0/`.
+La validación del banco definitivo se ejecutó después de esta consolidación y se describe en el [informe de validación](../05_validacion_documentacion/11_validacion_tecnica_definitiva.md). Los registros detallados de las verificaciones se conservan en `data/diagnosticos/consolidacion_1_0/`.

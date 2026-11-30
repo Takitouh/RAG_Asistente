@@ -1,0 +1,122 @@
+[
+  {
+    "id": "D01",
+    "pregunta": "¿Cuáles son las modalidades de Trabajo de Grado contempladas en el reglamento?"
+  },
+  {
+    "id": "D02",
+    "pregunta": "¿Cuál es el período general previsto después de aprobar la propuesta para finalizar el Trabajo de Grado?"
+  },
+  {
+    "id": "D03",
+    "pregunta": "¿Puedo entregar el Informe Final un mes después de que aprueben mi propuesta?"
+  },
+  {
+    "id": "D04",
+    "pregunta": "¿Qué es el Informe Final de Trabajo de Grado según el reglamento?"
+  },
+  {
+    "id": "D05",
+    "pregunta": "¿Cuáles son los posibles conceptos de evaluación del Informe Final?"
+  },
+  {
+    "id": "D06",
+    "pregunta": "¿El Trabajo de Grado puede hacerse individualmente o en equipo?"
+  },
+  {
+    "id": "D07",
+    "pregunta": "¿Qué clases de monografía describe el reglamento?"
+  },
+  {
+    "id": "D08",
+    "pregunta": "¿Cuántas horas académicas debe tener como mínimo la modalidad de Seminario?"
+  },
+  {
+    "id": "D09",
+    "pregunta": "¿Qué modalidades de práctica reconoce el reglamento?"
+  },
+  {
+    "id": "R10",
+    "pregunta": "Me aprobaron la propuesta de Trabajo de Grado. ¿Qué debo hacer después y cuándo puedo presentar el Informe Final?"
+  },
+  {
+    "id": "R11",
+    "pregunta": "¿Qué ocurre si no finalizo mi Trabajo de Grado dentro del período establecido y necesito más tiempo?"
+  },
+  {
+    "id": "R12",
+    "pregunta": "¿Cómo pasa mi Informe Final desde la entrega hasta la evaluación?"
+  },
+  {
+    "id": "R13",
+    "pregunta": "Si mi Informe Final queda aplazado, ¿qué debo hacer para volver a presentarlo?"
+  },
+  {
+    "id": "R14",
+    "pregunta": "¿Qué diferencia hay entre presentar una propuesta de Trabajo de Grado y entregar el Informe Final?"
+  },
+  {
+    "id": "E15",
+    "pregunta": "¿La modalidad de Seminario admite prórroga?"
+  },
+  {
+    "id": "E16",
+    "pregunta": "¿En qué situaciones excepcionales puede prorrogarse una práctica?"
+  },
+  {
+    "id": "E17",
+    "pregunta": "¿Todos los estudiantes pueden escoger libremente cualquiera de las modalidades de Trabajo de Grado?"
+  },
+  {
+    "id": "E18",
+    "pregunta": "¿Podemos integrar tres estudiantes en un proyecto de Desarrollo Tecnológico?"
+  },
+  {
+    "id": "A19",
+    "pregunta": "¿Cuántos días tengo para hacer el informe?"
+  },
+  {
+    "id": "A20",
+    "pregunta": "¿Puedo hacer el trabajo con mis amigos?"
+  },
+  {
+    "id": "A21",
+    "pregunta": "¿Puedo pedir una prórroga?"
+  },
+  {
+    "id": "A22",
+    "pregunta": "¿Qué pasa si me rechazan el trabajo?"
+  },
+  {
+    "id": "S23",
+    "pregunta": "¿Cuál es el valor exacto en pesos que debo pagar por la modalidad de Seminario este año?"
+  },
+  {
+    "id": "S24",
+    "pregunta": "¿Cuál es el correo electrónico específico del Comité de Trabajo de Grado de mi programa para entregar el F-DC-125?"
+  },
+  {
+    "id": "S25",
+    "pregunta": "¿En qué día y hora exactos me programaron la sustentación de mi Trabajo de Grado?"
+  },
+  {
+    "id": "F26",
+    "pregunta": "¿Cuál es el precio de una hamburguesa?"
+  },
+  {
+    "id": "F27",
+    "pregunta": "¿Qué temperatura hará mañana en Bogotá?"
+  },
+  {
+    "id": "F28",
+    "pregunta": "¿Cómo instalo Windows en mi computador?"
+  },
+  {
+    "id": "V29",
+    "pregunta": "Según exclusivamente el Reglamento de Trabajo de Grado de 2019, ¿cuáles son las modalidades de Trabajo de Grado?"
+  },
+  {
+    "id": "V30",
+    "pregunta": "Según el Reglamento de Trabajo de Grado de 2021, ¿cuáles son las modalidades de Trabajo de Grado?"
+  }
+]

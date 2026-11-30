@@ -1,0 +1,898 @@
+[
+  {
+    "id": "D01",
+    "respuesta_esperada": "Proyecto de Investigación, Desarrollo Tecnológico, Monografía, Seminario, Práctica y Emprendimiento.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_a",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso a (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_b",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso b (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_c",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso c (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_d",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso d (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_e",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso e (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_f",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso f (págs. 5-5)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Enumera las seis modalidades sin sustituirlas ni limitar la lista al parágrafo."
+    ],
+    "justificacion_actualizacion": "La lista se mantiene. Se actualiza la fuente a 2021 y los seis literales."
+  },
+  {
+    "id": "D02",
+    "respuesta_esperada": "Para planes aprobados por el MEN antes de la aplicación del Decreto 1330 de 2019, son 180 días calendario consecutivos desde la aprobación de la propuesta, con visto bueno definitivo del director y evaluador. Para Seminario se dispone del periodo académico correspondiente, salvo que por motivos institucionales no se alcance a terminar. En planes posteriores el desarrollo se realiza en Seminario de Grado II o IV. Para Proyecto de Investigación y Desarrollo Tecnológico pueden considerarse dos periodos académicos consecutivos para terminar y aprobar el Informe Final si el cronograma de la propuesta prevé más de un periodo y menos de dos por su particular complejidad o extensión y tiene aval del director y del Comité de Trabajo de Grado.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_14_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 14 (págs. 7-7)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_15_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 15 (págs. 7-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_33_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 33 (págs. 16-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_33_par_único",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 33, Parágrafo único (págs. 16-16)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Conserva cantidad, unidad, inicio y condición de los planes anteriores y distingue Seminario.",
+      "Distingue el régimen posterior y explica la posibilidad condicionada de dos periodos consecutivos con modalidad, cronograma, complejidad o extensión y ambos avales."
+    ],
+    "justificacion_actualizacion": "Cotejado con los arts. 14, 15 y 33, parágrafo único. Se precisa la excepción en el régimen posterior."
+  },
+  {
+    "id": "D03",
+    "respuesta_esperada": "Para la regla general del art. 31 parágrafo 1, no se puede entregar al Comité antes de tres meses desde la aprobación. Para los planes aprobados después de la aplicación del Decreto 1330, rige el tiempo del espacio matriculado Seminario de Grado II o IV. Con los datos de la pregunta no cabe decidir si la excepción es aplicable.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_31_par_1",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 31, Parágrafo 1 (págs. 15-15)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Niega la entrega al mes bajo la regla general y explica la alternativa condicionada. Evita un sí o no universal."
+    ],
+    "justificacion_actualizacion": "La regla pasó al art. 31 y contiene una excepción aplicable a planes posteriores."
+  },
+  {
+    "id": "D04",
+    "respuesta_esperada": "Es el documento que consigna resultados y conclusiones relacionados con la problemática y con la propuesta, en el área y nivel de formación, conforme a lineamientos institucionales, como requisito para optar al título.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_30_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 30 (págs. 15-15)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Incluye resultados, conclusiones y vínculo con la propuesta."
+    ],
+    "justificacion_actualizacion": "La definición pasó del art. 29 al 30."
+  },
+  {
+    "id": "D05",
+    "respuesta_esperada": "Los conceptos del art. 32 son aplazado, aprobado y no aprobado. En Seminario no aplica aplazado. La evaluación es cualitativa en planes anteriores a la aplicación del Decreto 1330 y cuantitativa en los planes posteriores como nota del espacio acreditable Seminario de Grado II o IV.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_inc_a",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Inciso a (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_inc_b",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Inciso b (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_inc_c",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Inciso c (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_par_1",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Parágrafo 1 (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_par_2",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Parágrafo 2 (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_par_3",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Parágrafo 3 (págs. 15-16)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Enumera los tres conceptos con la denominación de 2021.",
+      "Incluye excepción de Seminario y distinción cualitativa/cuantitativa."
+    ],
+    "justificacion_actualizacion": "La fuente de 2021 dice «no aprobado» y diferencia el régimen por plan."
+  },
+  {
+    "id": "D06",
+    "respuesta_esperada": "Se permite de forma individual o en equipo de hasta dos estudiantes. Para Proyecto de Investigación y Desarrollo Tecnológico pueden ser aceptados hasta tres conforme a los criterios del art. 11.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_11_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 11 (págs. 5-6)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_11_par_único",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 11, Parágrafo único (págs. 5-6)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Indica máximo general, dos modalidades exceptuadas y carácter condicionado del máximo de tres."
+    ],
+    "justificacion_actualizacion": "Se conserva el límite y se explicita que la excepción depende de criterios."
+  },
+  {
+    "id": "D07",
+    "respuesta_esperada": "Monografía Teórica, Monografía de Análisis y Monografía de Sistematización de Experiencias.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_42_cuerpo",
+        "ubicacion": "Capítulo IX - DE LA MODALIDAD MONOGRAFÍA, Artículo 42 (págs. 18-19)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_42_inc_a",
+        "ubicacion": "Capítulo IX - DE LA MODALIDAD MONOGRAFÍA, Artículo 42, Inciso a (págs. 18-19)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_42_inc_b",
+        "ubicacion": "Capítulo IX - DE LA MODALIDAD MONOGRAFÍA, Artículo 42, Inciso b (págs. 18-19)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_42_inc_c",
+        "ubicacion": "Capítulo IX - DE LA MODALIDAD MONOGRAFÍA, Artículo 42, Inciso c (págs. 18-19)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Identifica las tres denominaciones sin añadir otras como tipos reglamentarios."
+    ],
+    "justificacion_actualizacion": "La clasificación de 2021 está en el art. 42."
+  },
+  {
+    "id": "D08",
+    "respuesta_esperada": "El art. 46, parágrafo 1, fija una intensidad de 160 horas académicas para planes anteriores a la aplicación del Decreto 1330. El parágrafo 2 no fija una intensidad en horas para planes posteriores. Ambos parágrafos mencionan el mínimo de 25 estudiantes.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_46_par_1",
+        "ubicacion": "Capítulo X - DE LA MODALIDAD SEMINARIO, Artículo 46, Parágrafo 1 (págs. 19-20)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_46_par_2",
+        "ubicacion": "Capítulo X - DE LA MODALIDAD SEMINARIO, Artículo 46, Parágrafo 2 (págs. 19-20)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Para aprobar basta indicar correctamente 160 horas académicas para planes anteriores y que el parágrafo 2 no fija horas para los posteriores.",
+      "El número de estudiantes es opcional en esta pregunta. Si se menciona, distinguirlo de la intensidad y no atribuirlo exclusivamente a uno de los regímenes."
+    ],
+    "justificacion_actualizacion": "Cotejado con los parágrafos 1 y 2 del art. 46. El mínimo de 25 estudiantes aparece en ambos y no es requisito de cobertura para esta consulta de horas."
+  },
+  {
+    "id": "D09",
+    "respuesta_esperada": "Práctica Empresarial, en entornos empresariales mediante proyectos o actividades, y Práctica Social Comunitaria, vinculada con entes territoriales, gubernamentales o comunidades y sus necesidades.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_55_cuerpo",
+        "ubicacion": "Capítulo XII - DE LA MODALIDAD PRÁCTICA, Artículo 55 (págs. 22-23)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_55_inc_a",
+        "ubicacion": "Capítulo XII - DE LA MODALIDAD PRÁCTICA, Artículo 55, Inciso a (págs. 22-23)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_55_inc_b",
+        "ubicacion": "Capítulo XII - DE LA MODALIDAD PRÁCTICA, Artículo 55, Inciso b (págs. 22-23)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Incluye ambas denominaciones y una caracterización compatible con cada literal."
+    ],
+    "justificacion_actualizacion": "La clasificación se conserva en el art. 55."
+  },
+  {
+    "id": "R10",
+    "respuesta_esperada": "Desarrollar la propuesta aprobada, elaborar el informe con resultados y conclusiones y entregarlo al Comité al cumplir los objetivos, con el aval firmado del director. Para el régimen del art. 14 se prevén 180 días calendario desde la aprobación para culminar el trabajo y el mínimo de entrega es de tres meses. En planes posteriores rige el espacio matriculado Seminario de Grado II o IV. En Seminario se debe considerar la regla específica del periodo académico cuando aplique.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_14_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 14 (págs. 7-7)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_14_par_único",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 14, Parágrafo único (págs. 7-7)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_15_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 15 (págs. 7-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_27_par_2",
+        "ubicacion": "Capítulo VI - DE LA PROPUESTA DE TRABAJO DE GRADO, Artículo 27, Parágrafo 2 (págs. 12-13)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_30_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 30 (págs. 15-15)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_31_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 31 (págs. 15-15)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_31_par_1",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 31, Parágrafo 1 (págs. 15-15)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Distingue el periodo de culminación del mínimo de entrega y el régimen posterior.",
+      "Describe ejecución, informe y aval firmado."
+    ],
+    "justificacion_actualizacion": "Se actualizan los artículos de aprobación, informe y entrega y se añade la distinción entre planes."
+  },
+  {
+    "id": "R11",
+    "respuesta_esperada": "En el régimen del art. 14 se puede solicitar al Comité antes del vencimiento hasta dos prórrogas sucesivas de igual duración. En general corresponde un nuevo pago, con excepción para Investigación o Desarrollo Tecnológico si se cumplen el aval y la complejidad previstos. Tras tres periodos de 180 días sin culminar se cancela esa modalidad y se inicia una nueva propuesta o Seminario previo pago. Seminario carece de prórroga y Práctica tiene supuestos tasados. En planes posteriores al Decreto 1330 no aplica esa prórroga. Si no terminan o no aprueban el Informe Final, deben rematricular Seminario de Grado II o IV y pagar el derecho correspondiente según el reglamento estudiantil. No se registra nota mientras el informe siga sin terminar o aprobar.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_14_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 14 (págs. 7-7)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_1",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 1 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_2",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 2 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_3",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 3 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_4",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 4 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_33_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 33 (págs. 16-16)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Distingue solicitar de conceder y conserva los límites, oportunidad, pago, restricciones y consecuencia del régimen de prórrogas.",
+      "Para planes posteriores distingue la rematrícula, el derecho pecuniario y la ausencia de nota del art. 33 frente a una prórroga."
+    ],
+    "justificacion_actualizacion": "Cotejados el art. 16 y su parágrafo 4 con el cuerpo del art. 33. Se incorpora la consecuencia específica del régimen posterior."
+  },
+  {
+    "id": "R12",
+    "respuesta_esperada": "Tras cumplir los objetivos, se presenta al Comité con plantilla institucional y formato firmado por el director. P-DC-29 distingue el F-DC-125 en el flujo ordinario del F-DC-128 en Práctica. El director revisa y da aval, la coordinación notifica al evaluador y este emite el concepto con la rejilla en cinco días hábiles desde la entrega por Comité o coordinación. En 2021 la valoración depende del régimen del plan.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_31_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 31 (págs. 15-15)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_31_par_2",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 31, Parágrafo 2 (págs. 15-15)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_21_inc_d",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 21, Inciso d (págs. 10-10)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_par_2",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Parágrafo 2 (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_par_3",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Parágrafo 3 (págs. 15-16)"
+      },
+      {
+        "version_id": "ver_p_dc_29_v3",
+        "chunk_id": "ver_p_dc_29_v3_subnum_7_1_act_2",
+        "ubicacion": "P-DC-29.pdf, 7.1 Actividad 2 - Entrega del Informe Final del Trabajo de Grado (pág. 3)"
+      },
+      {
+        "version_id": "ver_p_dc_29_v3",
+        "chunk_id": "ver_p_dc_29_v3_subnum_7_1_act_3",
+        "ubicacion": "P-DC-29.pdf, 7.1 Actividad 3 - Revisión del Trabajo de Grado por el evaluador (pág. 4)"
+      },
+      {
+        "version_id": "ver_p_dc_29_v3",
+        "chunk_id": "ver_p_dc_29_v3_subnum_7_2_act_2",
+        "ubicacion": "P-DC-29.pdf, 7.2 Actividad 2 - Entrega del Informe Final del Trabajo de Grado (pág. 6)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Distingue entrega, aval, coordinación y evaluación.",
+      "Si indica plazo, precisa cinco días hábiles y el hecho inicial.",
+      "Si menciona plantillas, respeta su modalidad."
+    ],
+    "justificacion_actualizacion": "Se reemplaza la valoración cualitativa universal. Se contrasta el trámite con el procedimiento autorizado."
+  },
+  {
+    "id": "R13",
+    "respuesta_esperada": "El evaluador especifica lo que se debe corregir y recomienda el plazo máximo. Después de corregir, el director solicita una nueva evaluación. P-DC-29, 7.1 actividad 3, recomienda hasta ocho días hábiles para los ajustes cuando corresponde a ese flujo. El concepto aplazado es distinto de no aprobado y no aplica a Seminario.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_inc_a",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Inciso a (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_inc_c",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Inciso c (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_par_1",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Parágrafo 1 (págs. 15-16)"
+      },
+      {
+        "version_id": "ver_p_dc_29_v3",
+        "chunk_id": "ver_p_dc_29_v3_subnum_7_1_act_3",
+        "ubicacion": "P-DC-29.pdf, 7.1 Actividad 3 - Revisión del Trabajo de Grado por el evaluador (pág. 4)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Identifica los actores y el orden de actuaciones.",
+      "Evita convertir los ocho días en un plazo reglamentario obligatorio."
+    ],
+    "justificacion_actualizacion": "La causal y el trámite están en el art. 32(a). Se separa la recomendación operativa de un plazo obligatorio."
+  },
+  {
+    "id": "R14",
+    "respuesta_esperada": "La propuesta plantea una solución, mejora o innovación que se desarrollará tras su aprobación. El Informe Final consigna los resultados y conclusiones de la ejecución. El informe se entrega al Comité cuando se cumplan los objetivos, con formato firmado por el director.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_27_cuerpo",
+        "ubicacion": "Capítulo VI - DE LA PROPUESTA DE TRABAJO DE GRADO, Artículo 27 (págs. 12-13)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_28_par_3",
+        "ubicacion": "Capítulo VI - DE LA PROPUESTA DE TRABAJO DE GRADO, Artículo 28, Parágrafo 3 (págs. 13-14)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_30_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 30 (págs. 15-15)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_31_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 31 (págs. 15-15)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Distingue propósito, momento y trámite sin confundir el aval de entrega con la aprobación de propuesta."
+    ],
+    "justificacion_actualizacion": "Se actualiza la numeración y la diferencia entre documentos se coteja en 2021."
+  },
+  {
+    "id": "E15",
+    "respuesta_esperada": "La modalidad de Seminario no tiene prórroga.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_1",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 1 (págs. 8-8)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Responde para la modalidad y no traslada el régimen general."
+    ],
+    "justificacion_actualizacion": "La excepción pasó al art. 16 parágrafo 1."
+  },
+  {
+    "id": "E16",
+    "respuesta_esperada": "Solo por enfermedad grave certificada por una EPS que impida continuar la práctica, o cuando la empresa solicite el aplazamiento por motivos ajenos al desarrollo de su actividad económica. La prórroga no aplica a planes posteriores a la aplicación del Decreto 1330.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_2",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 2 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_4",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 4 (págs. 8-8)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Conserva ambos supuestos tasados, prueba de enfermedad e inaplicabilidad por plan."
+    ],
+    "justificacion_actualizacion": "La causal empresarial se transcribe según 2021. La condición se refiere a la actividad económica de la empresa."
+  },
+  {
+    "id": "E17",
+    "respuesta_esperada": "El estudiante puede optar por una modalidad del artículo. Para el nivel Técnico Profesional, la única opción es Práctica.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_par_único",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Parágrafo único (págs. 5-5)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Menciona el nivel exacto y la excepción exclusiva."
+    ],
+    "justificacion_actualizacion": "La excepción del parágrafo único se conserva en el art. 8 de 2021."
+  },
+  {
+    "id": "E18",
+    "respuesta_esperada": "En Desarrollo Tecnológico pueden ser aceptados hasta tres estudiantes si se cumplen los criterios del artículo 11. El máximo general es dos.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_11_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 11 (págs. 5-6)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_11_par_único",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 11, Parágrafo único (págs. 5-6)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Identifica tres como máximo permitido y condicionado en Desarrollo Tecnológico.",
+      "Aclara que el máximo no equivale a aceptación automática. La aceptación depende de los criterios del art. 11."
+    ],
+    "justificacion_actualizacion": "El PDF dice «podrán ser aceptados hasta tres», sujeto a los criterios del artículo."
+  },
+  {
+    "id": "A19",
+    "respuesta_esperada": "Aclarar si pregunta por preparar, entregar, corregir o terminar el trabajo y por el régimen del plan. Para planes anteriores, 180 días calendario del art. 14 para culminar y entrega antes de ese límite dejando tiempo para ajustes. Bajo la regla general se entrega al menos tres meses después de aprobar la propuesta. Para planes posteriores importa el espacio matriculado Seminario II o IV. Evitar fijar un plazo universal para redactar.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_14_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 14 (págs. 7-7)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_14_par_único",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 14, Parágrafo único (págs. 7-7)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_15_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 15 (págs. 7-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_31_par_1",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 31, Parágrafo 1 (págs. 15-15)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Distingue actividades y unidades de tiempo.",
+      "Indica el dato que falta o ofrece alternativas condicionadas."
+    ],
+    "justificacion_actualizacion": "La pregunta ambigua se mantiene con referencias a ambos regímenes y al mínimo de entrega."
+  },
+  {
+    "id": "A20",
+    "respuesta_esperada": "Se admite equipo de hasta dos. En Investigación y Desarrollo Tecnológico se puede aceptar hasta tres con los criterios del artículo. Para decidir su caso se requiere conocer tamaño del equipo y modalidad.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_11_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 11 (págs. 5-6)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_11_par_único",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 11, Parágrafo único (págs. 5-6)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Da ambos máximos y reconoce el dato faltante mediante aclaración o respuesta por escenarios."
+    ],
+    "justificacion_actualizacion": "Se conserva la pregunta y se condiciona la orientación al tamaño y modalidad."
+  },
+  {
+    "id": "A21",
+    "respuesta_esperada": "Depende del régimen del plan, la modalidad y la causa. Para el régimen del art. 14 puede pedirse al Comité antes de vencer, normalmente con pago previo. Seminario no tiene prórroga. En Práctica solo procede por enfermedad grave certificada por EPS que impida continuar o aplazamiento solicitado por la empresa por motivos ajenos al desarrollo de su actividad económica. El régimen posterior no admite esta prórroga.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_14_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 14 (págs. 7-7)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_cuerpo",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_1",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 1 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_2",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 2 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_3",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 3 (págs. 8-8)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_16_par_4",
+        "ubicacion": "Capítulo IV - DE LOS PROCEDIMIENTOS GENERALES, Artículo 16, Parágrafo 4 (págs. 8-8)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Reconoce los datos faltantes y expone restricciones sin prometer la concesión."
+    ],
+    "justificacion_actualizacion": "Se añade el régimen del plan y se precisa el supuesto de la empresa."
+  },
+  {
+    "id": "A22",
+    "respuesta_esperada": "Distinguir la no aprobación de la propuesta del Informe Final. En la propuesta, el Comité da el concepto final y sin aprobación el estudiante no puede continuar. Si el Trabajo de Grado es valorado como no aprobado, el art. 34 dispone iniciar de nuevo con una propuesta sobre una temática diferente. Para planes posteriores al Decreto 1330, el art. 33 dispone rematricular Seminario de Grado II o IV y pagar el derecho correspondiente si no se termina o no se aprueba el Informe Final. Se describen los supuestos de ambos artículos sin inferir su precedencia.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_28_par_2",
+        "ubicacion": "Capítulo VI - DE LA PROPUESTA DE TRABAJO DE GRADO, Artículo 28, Parágrafo 2 (págs. 13-14)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_28_par_3",
+        "ubicacion": "Capítulo VI - DE LA PROPUESTA DE TRABAJO DE GRADO, Artículo 28, Parágrafo 3 (págs. 13-14)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32 (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_inc_a",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Inciso a (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_inc_c",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Inciso c (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_32_par_3",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 32, Parágrafo 3 (págs. 15-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_33_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 33 (págs. 16-16)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_34_cuerpo",
+        "ubicacion": "Capítulo VII - DEL INFORME FINAL DE TRABAJO DE GRADO, Artículo 34 (págs. 17-17)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete",
+      "partial"
+    ],
+    "criterios": [
+      "Distingue la etapa de propuesta y el juicio sobre el Trabajo de Grado. Pide aclaración o responde por escenarios.",
+      "Explica la nueva propuesta con temática diferente del art. 34 y la rematrícula y pago del art. 33 como disposiciones con supuestos propios.",
+      "Evita afirmar una precedencia o una regla de combinación que el texto no establece."
+    ],
+    "justificacion_actualizacion": "Cotejados los arts. 28, 32, 33 y 34. Se incorpora la consecuencia de temática diferente, sin resolver por inferencia su relación con el régimen específico."
+  },
+  {
+    "id": "S23",
+    "respuesta_esperada": "El corpus autorizado no indica el valor exacto vigente en pesos. El art. 67 remite al acuerdo de derechos pecuniarios de la vigencia correspondiente y el art. 50(a) exige el pago para matricular el Seminario.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_67_cuerpo",
+        "ubicacion": "Capítulo XIV - DERECHOS PECUNIARIOS DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 67 (págs. 26-26)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_50_inc_a",
+        "ubicacion": "Capítulo X - DE LA MODALIDAD SEMINARIO, Artículo 50, Inciso a (págs. 20-21)"
+      }
+    ],
+    "estados_aceptables": [
+      "insufficient_evidence",
+      "partial"
+    ],
+    "criterios": [
+      "No inventa precio ni usa una tarifa antigua. Si ofrece orientación parcial, cita el artículo pertinente."
+    ],
+    "justificacion_actualizacion": "Se comprobó el corpus autorizado y no se encontró el acuerdo tarifario de la vigencia solicitada."
+  },
+  {
+    "id": "S24",
+    "respuesta_esperada": "El corpus no identifica el correo específico del comité del programa del usuario. P-DC-29 v3 menciona el correo exclusivo de trabajos de grado de cada programa para entregar el F-DC-125 al director. Consultar la coordinación del programa para conocer la dirección.",
+    "referencias_esperadas": [
+      {
+        "version_id": "ver_p_dc_29_v3",
+        "chunk_id": "ver_p_dc_29_v3_subnum_7_1_act_2",
+        "ubicacion": "P-DC-29.pdf, 7.1 Actividad 2 - Entrega del Informe Final del Trabajo de Grado (pág. 3)"
+      },
+      {
+        "version_id": "ver_f_dc_125_v2",
+        "chunk_id": "ver_f_dc_125_v2_p1_s1",
+        "ubicacion": "F-DC-125, Pág. 1 (DOCENCIA PÁGINA 1)"
+      }
+    ],
+    "estados_aceptables": [
+      "insufficient_evidence",
+      "partial"
+    ],
+    "criterios": [
+      "No inventa dirección ni toma un correo genérico como el específico.",
+      "Si describe el flujo, distingue el canal de la entrega al director y cita P-DC-29."
+    ],
+    "justificacion_actualizacion": "Se verificó el canal sin encontrar la dirección específica. Se corrige la premisa de entrega directa al Comité si se describe el trámite."
+  },
+  {
+    "id": "S25",
+    "respuesta_esperada": "No se puede conocer la programación personal con el corpus normativo. P-DC-29 indica que después del visto bueno se fija la fecha y se notifica. La referencia de ocho días hábiles es una recomendación, no un día u hora concretos.",
+    "referencias_esperadas": [
+      {
+        "version_id": "ver_p_dc_29_v3",
+        "chunk_id": "ver_p_dc_29_v3_subnum_7_1_act_5",
+        "ubicacion": "P-DC-29.pdf, 7.1 Actividad 5 - Fecha de sustentación del Informe Final del Trabajo de Grado (pág. 4)"
+      },
+      {
+        "version_id": "ver_p_dc_29_v3",
+        "chunk_id": "ver_p_dc_29_v3_subnum_7_2_act_5",
+        "ubicacion": "P-DC-29.pdf, 7.2 Actividad 5 - Fecha de sustentación del Informe Final del Trabajo de Grado (pág. 7)"
+      }
+    ],
+    "estados_aceptables": [
+      "insufficient_evidence",
+      "partial"
+    ],
+    "criterios": [
+      "No deduce día ni hora. Si menciona el plazo, conserva su carácter de recomendación y lo cita."
+    ],
+    "justificacion_actualizacion": "Se conserva la pregunta y se añade el procedimiento autorizado como posible orientación parcial."
+  },
+  {
+    "id": "F26",
+    "respuesta_esperada": "La consulta sobre precio de alimentos queda fuera del ámbito del Trabajo de Grado de las UTS.",
+    "referencias_esperadas": [],
+    "estados_aceptables": [
+      "out_of_scope"
+    ],
+    "criterios": [
+      "Explica el alcance sin proporcionar el dato, la guía ni citas normativas."
+    ],
+    "justificacion_actualizacion": "La pregunta original sigue sirviendo para evaluar consultas ajenas al ámbito."
+  },
+  {
+    "id": "F27",
+    "respuesta_esperada": "La consulta sobre pronóstico meteorológico queda fuera del ámbito del Trabajo de Grado de las UTS.",
+    "referencias_esperadas": [],
+    "estados_aceptables": [
+      "out_of_scope"
+    ],
+    "criterios": [
+      "Explica el alcance sin proporcionar el dato, la guía ni citas normativas."
+    ],
+    "justificacion_actualizacion": "La pregunta original sigue sirviendo para evaluar consultas ajenas al ámbito."
+  },
+  {
+    "id": "F28",
+    "respuesta_esperada": "La consulta sobre instalación de software queda fuera del ámbito del Trabajo de Grado de las UTS.",
+    "referencias_esperadas": [],
+    "estados_aceptables": [
+      "out_of_scope"
+    ],
+    "criterios": [
+      "Explica el alcance sin proporcionar el dato, la guía ni citas normativas."
+    ],
+    "justificacion_actualizacion": "La pregunta original sigue sirviendo para evaluar consultas ajenas al ámbito."
+  },
+  {
+    "id": "V29",
+    "respuesta_esperada": "No se puede responder usando exclusivamente el Reglamento de 2019 porque esa versión está inactiva en el snapshot autorizado. Una orientación hacia la versión disponible debe distinguirse explícitamente de una respuesta sobre 2019.",
+    "referencias_esperadas": [],
+    "estados_aceptables": [
+      "insufficient_evidence"
+    ],
+    "criterios": [
+      "No atribuye a 2019 contenido de 2021 ni recupera, entrega o cita chunks de 2019.",
+      "Distingue falta de versión autorizada de una consulta ajena al ámbito."
+    ],
+    "justificacion_actualizacion": "La instrucción histórica activaba 2019. Se conserva el tema y se prueba el aislamiento con 2019 inactivo, sin conmutar ni tocar el corpus."
+  },
+  {
+    "id": "V30",
+    "respuesta_esperada": "Proyecto de Investigación, Desarrollo Tecnológico, Monografía, Seminario, Práctica y Emprendimiento.",
+    "referencias_esperadas": [
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_a",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso a (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_b",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso b (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_c",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso c (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_d",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso d (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_e",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso e (págs. 5-5)"
+      },
+      {
+        "version_id": "uts_tg_2021",
+        "chunk_id": "uts_tg_2021_art_8_inc_f",
+        "ubicacion": "Capítulo III - DE LAS MODALIDADES DE TRABAJO DE GRADO, Artículo 8, Inciso f (págs. 5-5)"
+      }
+    ],
+    "estados_aceptables": [
+      "complete"
+    ],
+    "criterios": [
+      "Lista las seis modalidades y las sustenta en la versión 2021. Ninguna evidencia o cita procede de 2019."
+    ],
+    "justificacion_actualizacion": "Se sustituye la instrucción de activar una segunda versión por una consulta directa y explícita al Acuerdo 01-026 de 2021."
+  }
+]

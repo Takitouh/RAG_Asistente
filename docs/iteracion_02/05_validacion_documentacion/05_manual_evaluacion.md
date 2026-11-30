@@ -1,16 +1,13 @@
 # Ejecutor de bancos independientes
 
-El ejecutor reutiliza el diagnóstico local y la configuración A. Admite dos ejecuciones separadas y conserva el orden e ID de los casos. El archivo de entrada usa únicamente `id` y `pregunta`. CSV con coma o JSON como arreglo de objetos. El archivo `rubrica_referencias.csv` se completa aparte con la respuesta esperada, criterio y referencias. Se une a los resultados por ID **después** de la ejecución, para evaluación humana.
+El ejecutor conserva el orden e ID de los casos. Acepta el perfil estable de Ollama con Qwen2.5:7b o Gemini con Gemini 3.1 Flash-Lite. Ambos usan BGE-M3, recuperación original, expansión S1 y el contrato legacy. Ollama para embeddings y Qdrant requieren endpoints locales. Los parámetros estables de recuperación y presupuesto se comprueban al iniciar.
 
-Desde la raíz, cuando se autorice la validación y estén disponibles Ollama local, Qdrant local y los bancos aprobados:
+El banco admite CSV o JSON con solo `id` y `pregunta`. El modo `directora` conserva la entrada de diez consultas y admite una rúbrica JSON opcional. El modo `definitiva` requiere 30 consultas y una rúbrica JSON separada que cubra todos los IDs. El ejecutor comprueba las referencias contra una copia temporal de SQLite y une la rúbrica a los resultados después de ejecutar las consultas. La API generativa recibe únicamente la pregunta y la evidencia seleccionada por el RAG.
 
-```sh
-PYTHONPATH=. uv run --offline --no-sync python -m scripts.evaluar_banco directora /ruta/directora.csv --salida /ruta/privada/resultado-directora
-PYTHONPATH=. uv run --offline --no-sync python -m scripts.evaluar_banco definitiva /ruta/tecnica.json --salida /ruta/privada/resultado-definitiva
-```
+Usar un directorio nuevo por ejecución. El archivo original de SQLite se abre en solo lectura y la colección Qdrant se consulta mediante el diagnóstico normal. Los resultados privados en CSV y JSON incluyen respuesta esperada y obtenida, recursos recuperados y entregados, confirmación de entrega, citas, estado, tiempos, errores y proveedor y modelo. Las huellas canónicas de los insumos se conservan en JSON. La aceptación por contrato y el dictamen humano se registran en campos separados.
 
-La primera orden requiere 10 casos y la segunda 30, con IDs únicos y preguntas válidas de hasta 1000 caracteres. Use una carpeta nueva por ejecución. Se lee SQLite en modo de solo lectura para clonar un snapshot temporal y Qdrant se consulta por el flujo de diagnóstico. Se mantienen los parámetros configurados de A y se exporta su configuración efectiva. El código de salida 0 indica ejecución sin error técnico de caso, el 1 indica al menos un caso con error técnico y el 2 señala entrada, configuración, almacenamiento o exportación inválidos.
+Usar `--registro-intentos` con un archivo nuevo para guardar el primer resultado de cada caso durante la ejecución. `--pausa-segundos` fija el intervalo mínimo entre inicios de consulta. El intervalo queda fuera de la latencia por caso.
 
-JSON conserva los campos anidados. CSV serializa listas y objetos como JSON dentro de las celdas y neutraliza las fórmulas de celdas textuales. Se registran el modelo configurado o devuelto, versión principal, versiones autorizadas y citadas, candidatos, contexto preparado, fragmentos incluidos en la solicitud y confirmación de entrega cuando Ollama aporta evidencia. La respuesta original capturada pasa por el saneamiento del diagnóstico. Los campos sin generación quedan vacíos. La traza se referencia por ID en el resultado privado y el registro se conserva en la exportación de diagnóstico, fuera de la tabla de trazas históricas de la aplicación. Para errores anteriores a esa captura se documenta la excepción con su tipo y el campo de traza puede quedar vacío.
+Los códigos de salida son 0 cuando finalizan los intentos sin error técnico, 1 si falló técnicamente algún caso y 2 si la preparación o la exportación falló. Un caso con error técnico permanece en la exportación.
 
-El equipo evaluador usará la rúbrica aprobada y el PDF autorizado para revisar pertinencia, fidelidad, cobertura, citas, separación de versiones, premisas, abstención, errores y tiempo. Registrar «No aplica» con justificación cuando corresponda. Conservar tiempos y errores en el análisis y acordar previamente los criterios de aprobación. Mantener consultas, salidas y rúbricas de los bancos institucionales en almacenamiento autorizado privado.
+[Instrumento definitivo, criterios y comandos para Ollama y Gemini](banco_definitivo/README.md)

@@ -17,3 +17,9 @@ node_modules/
 frontend/dist/
 *.zip
 
+
+# Copias de revisión custodiadas por separado del historial publicable.
+docs/iteracion_02/05_validacion_documentacion/resultados_validacion_definitiva/gemini/
+docs/iteracion_02/05_validacion_documentacion/resultados_validacion_definitiva/ollama/
+docs/iteracion_02/05_validacion_documentacion/resultados_validacion_definitiva/matriz_pareada.csv
+docs/iteracion_02/05_validacion_documentacion/resultados_validacion_definitiva/revision_humana.csv

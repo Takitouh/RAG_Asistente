@@ -80,3 +80,125 @@ def test_only_local_services_are_authorized():
     assert local_endpoint("http://localhost:11434", "ollama")
     assert local_endpoint("http://qdrant:6333", "qdrant")
     assert not local_endpoint("https://inferencia.example.invalid", "ollama")
+
+
+@pytest.mark.parametrize(("name", "model"), [
+    ("ollama", "qwen2.5:7b"), ("gemini", "gemini-3.1-flash-lite"),
+])
+def test_stable_profiles_use_same_question_without_rubric(name, model, monkeypatch, tmp_path, synthetic):
+    import sqlite3
+    from contextlib import closing
+
+    import httpx
+
+    from scripts import evaluar_banco
+
+    database, retriever = synthetic
+    bank_path = tmp_path / "banco.json"
+    question = "¿Cuánto dura la custodia del prisma?"
+    cases = [{"id": "A1", "pregunta": question}]
+    bank_path.write_text(json.dumps(cases))
+    rubric_path = tmp_path / "rubrica.json"
+
+    with closing(db.get_connection(database)) as conn:
+        reference = conn.execute("SELECT id, location_hint FROM chunks WHERE version_id='antigua'").fetchone()
+    rubric_path.write_text(json.dumps([{
+        "id": "A1", "respuesta_esperada": "Respuesta solo para el revisor",
+        "referencias_esperadas": [{"version_id": "antigua", "chunk_id": reference["id"],
+                                   "ubicacion": reference["location_hint"]}],
+        "estados_aceptables": ["complete"], "criterios": ["Criterio solo para el revisor"],
+        "justificacion_actualizacion": "Fixture sintético.",
+    }]))
+    config = Settings(SQLITE_PATH=str(database), QDRANT_COLLECTION="sintetico",
+                      LLM_PROVIDER=name, LLM_MODEL=model, GOOGLE_API_KEY="clave-simulada-evaluacion")
+    output = tmp_path / name
+    private_preview = []
+
+    def post(url, *, json=None, **_options):
+        if url.endswith("/api/show"):
+            return httpx.Response(200, json={"model_info": {}}, request=httpx.Request("POST", url))
+        reply = _response(["REF-1"], "La custodia dura diecisiete jornadas.")
+        assert "solo para el revisor" not in str(json)
+        if name == "gemini":
+            assert url.endswith(f"/{model}:generateContent")
+            sent = json["contents"][0]["parts"][0]["text"]
+            payload = {"modelVersion": model, "candidates": [{
+                "finishReason": "STOP", "content": {"parts": [{"text": reply}]},
+            }], "usageMetadata": {"promptTokenCount": 240, "candidatesTokenCount": 24}}
+        else:
+            assert url.endswith("/api/chat")
+            sent = json["messages"][-1]["content"]
+            payload = {"model": model, "message": {"content": reply}, "done": True,
+                       "done_reason": "stop", "prompt_eval_count": 240, "eval_count": 24}
+        private_preview.append(sent)
+        assert question in sent
+        return httpx.Response(200, json=payload, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(evaluar_banco, "settings", config)
+    monkeypatch.setitem(evaluar_banco.BANK_SIZES, "definitiva", 1)
+    original_evaluate = evaluar_banco.evaluate
+
+    def evaluate_isolated(snapshot_config, evaluation_cases):
+        assert snapshot_config.SQLITE_PATH != str(database)
+        assert evaluation_cases == cases
+        return original_evaluate(snapshot_config, evaluation_cases,
+                                 lambda options, text: diagnose(options, text, retriever=retriever))
+
+    monkeypatch.setattr(evaluar_banco, "evaluate", evaluate_isolated)
+    args = ["evaluar_banco", "definitiva", str(bank_path), "--rubrica", str(rubric_path),
+            "--salida", str(output)]
+    if name == "gemini":
+        args.append("--autorizar-gemini")
+    monkeypatch.setattr("sys.argv", args)
+    connection = sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)
+    with closing(connection):
+        before = connection.execute("SELECT count(*) FROM traces").fetchone()
+        assert evaluar_banco.main() == 0
+        assert connection.execute("SELECT count(*) FROM traces").fetchone() == before
+    assert len(private_preview) == 1
+    exported = json.loads((output / "resultados.json").read_text())
+    row, = exported["casos"]
+    assert row["proveedor"] == name and row["modelo_reportado"] == model
+    assert row["respuesta_esperada"] == "Respuesta solo para el revisor"
+    assert row["aceptado_por_contrato"] is True and row["dictamen_humano"] == ""
+    assert row["fragmentos_recuperados"][0]["texto"]
+    assert row["fragmentos_en_solicitud"] and row["entrega_confirmada"]
+    assert len(exported["huellas"]["banco_sha256_canonico"]) == 64
+    assert len(exported["huellas"]["rubrica_sha256_canonico"]) == 64
+    assert "clave-simulada-evaluacion" not in str(exported)
+
+
+def test_rejects_incompatible_provider_or_budget_and_gemini_without_authorization():
+    from scripts.evaluar_banco import validate_profile
+
+    gemini = Settings(LLM_PROVIDER="gemini", LLM_MODEL="gemini-3.1-flash-lite", GOOGLE_API_KEY="")
+    with pytest.raises(ValueError, match="autorización explícita"):
+        validate_profile(gemini, False)
+    with pytest.raises(ValueError, match="GOOGLE_API_KEY"):
+        validate_profile(gemini, True)
+    with pytest.raises(ValueError, match="perfil estable"):
+        validate_profile(Settings(LLM_PROVIDER="openrouter"), True)
+    with pytest.raises(ValueError, match="presupuesto"):
+        validate_profile(Settings(LLM_PROVIDER="ollama", LLM_MODEL="qwen2.5:7b", RAG_TOP_K=6), False)
+
+
+def test_checkpoint_preserves_first_attempts_without_retry(monkeypatch):
+    from scripts import evaluar_banco
+
+    calls, waits, snapshots = [], [], []
+    ticks = iter([0.0, 3.0, 15.0])
+    monkeypatch.setattr(evaluar_banco, "monotonic", lambda: next(ticks))
+    monkeypatch.setattr(evaluar_banco, "sleep", waits.append)
+
+    def unavailable(_config, question):
+        calls.append(question)
+        raise TimeoutError("detalle interno")
+
+    cases = [{"id": "A", "pregunta": "Primera pregunta"}, {"id": "B", "pregunta": "Segunda pregunta"}]
+    rows = evaluate(Settings(), cases, unavailable, interval_seconds=15,
+                    checkpoint=lambda so_far: snapshots.append([row["id"] for row in so_far]))
+    assert calls == [case["pregunta"] for case in cases]
+    assert waits == [12.0]
+    assert snapshots == [["A"], ["A", "B"]]
+    assert all(row["estado"] == "technical_error" and row["inicio_utc"] for row in rows)

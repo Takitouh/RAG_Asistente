@@ -4,11 +4,11 @@ Prototipo académico de consulta orientativa del Reglamento de Trabajo de Grado 
 
 FastAPI y React sirven el chat y el panel administrativo. BGE-M3 genera los embeddings en Ollama. Qdrant recupera evidencia y SQLite verifica el texto, las versiones y los metadatos que se usan para construir citas con página y enlace al PDF. El motor registra trazas de consulta y aplica el contrato generativo `legacy`.
 
-## Instalación y arranque local
+## Instalación y arranque
 
 Requisitos: Python 3.12 con `uv`, Node.js 20, npm, Docker con Compose y Ollama. La carga con OCR requiere Tesseract con soporte para español. Antes de consultar, disponer de SQLite, los PDFs y la colección Qdrant correspondientes al mismo corpus autorizado. Una instalación vacía requiere importar el corpus o restaurar sus copias autorizadas. La distribución de código se entrega por separado de esos datos.
 
-Desde la raíz del proyecto:
+Desde la raíz del proyecto, instalar y compilar:
 
 ```sh
 uv sync --python 3.12 --locked --no-dev
@@ -17,16 +17,14 @@ npm --prefix frontend run build
 test -e .env || install -m 600 .env.example .env
 ```
 
-En `.env`, configurar las rutas y, si se usa el panel, una clave administrativa propia. Iniciar Ollama si todavía no está activo. Con la colección original ya preparada, comprobar el montaje de Qdrant antes de iniciar o reutilizar su servicio.
+En `.env`, configurar las rutas y, si se usa el panel, una clave administrativa propia. Iniciar Ollama si todavía no está activo. Comprobar que el montaje de Qdrant apunta al almacenamiento autorizado antes de iniciar o reutilizar el servicio.
 
 ```sh
 ollama pull bge-m3
-ollama pull qwen2.5:7b
 docker compose up -d qdrant
-LLM_PROVIDER=ollama LLM_MODEL=qwen2.5:7b uv run --locked --no-dev uvicorn normativa.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Abrir `http://127.0.0.1:8000/`. Para HTTPS, volúmenes existentes y el perfil de producción, consultar la guía operativa. [Manual técnico](docs/entrega_final/07_manual_tecnico.md) · [Guía de producción](docs/iteracion_02/04_interfaz_seguridad_despliegue/05_despliegue_produccion.md)
+Iniciar FastAPI con el proveedor elegido y abrir `http://127.0.0.1:8000/`. La guía de producción cubre HTTPS, volúmenes existentes y el proxy. [Manual técnico](docs/entrega_final/07_manual_tecnico.md) · [Guía de producción](docs/iteracion_02/04_interfaz_seguridad_despliegue/05_despliegue_produccion.md)
 
 ## Proveedores generativos
 
@@ -34,15 +32,22 @@ Abrir `http://127.0.0.1:8000/`. Para HTTPS, volúmenes existentes y el perfil de
 |---|---|---|
 | `ollama` | `qwen2.5:7b` | — |
 | `gemini` | `gemini-3.1-flash-lite` | `GOOGLE_API_KEY` |
-| `openrouter` | `liquid/lfm-3-1.7b:free` | `OPENROUTER_API_KEY` |
+| `openrouter` | ID de modelo explícito | `OPENROUTER_API_KEY` |
 
-Ollama es el perfil predeterminado de la entrega académica. Para una modalidad externa autorizada, seleccionar proveedor y modelo en el entorno del backend y guardar la clave en el `.env` privado. Por ejemplo, con los demás servicios preparados:
+**Gemini 3.1 Flash-Lite es el proveedor seleccionado para el despliegue.** El repositorio conserva Ollama como valor predeterminado. Guardar `GOOGLE_API_KEY` en el `.env` privado de FastAPI y arrancar el perfil seleccionado:
 
 ```sh
 LLM_PROVIDER=gemini LLM_MODEL=gemini-3.1-flash-lite uv run --locked --no-dev uvicorn normativa.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Los tres perfiles requieren BGE-M3 local. En modalidad externa, el proveedor recibe la pregunta y los pasajes seleccionados. Ollama se comprobó con inferencia local real y Gemini con consultas autorizadas. OpenRouter se comprobó con respuestas simuladas. [Configuración, pruebas y condiciones de uso](docs/iteracion_02/03_motor_rag/23_proveedores_generativos.md)
+Para usar la alternativa local:
+
+```sh
+ollama pull qwen2.5:7b
+LLM_PROVIDER=ollama LLM_MODEL=qwen2.5:7b uv run --locked --no-dev uvicorn normativa.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Los tres perfiles requieren BGE-M3 en Ollama. En modalidad externa, el proveedor recibe la pregunta y los pasajes seleccionados del corpus autorizado. Gemini y Ollama se evaluaron con 30 consultas reales por perfil. OpenRouter se comprobó con respuestas simuladas y requiere un ID de modelo explícito al configurarlo. [Configuración, pruebas y condiciones de uso](docs/iteracion_02/03_motor_rag/23_proveedores_generativos.md)
 
 ## Verificación y evidencia académica
 
@@ -56,4 +61,4 @@ PYTHONPATH=. uv run --locked python scripts/validate_qdrant_chunks.py
 PYTHONPATH=. uv run --locked python scripts/indexar_contextual.py --verify-only
 ```
 
-La aplicación es orientativa. Puede recuperar evidencia incompleta, omitir información disponible o producir una respuesta que el contrato rechace. La validez de un enlace al PDF acredita la procedencia de la cita. El respaldo de cada afirmación requiere cotejo con el pasaje. El banco histórico de 30 preguntas corresponde a una etapa previa y se conserva como evidencia de esa etapa. [Arquitectura del flujo RAG](docs/iteracion_02/03_motor_rag/02_flujo_rag_proveedor.md) · [Consolidación y limitaciones de 1.0.0](docs/iteracion_02/03_motor_rag/24_consolidacion_1_0.md)
+La aplicación es orientativa. Puede recuperar evidencia incompleta, omitir información disponible o producir una respuesta que el contrato rechace. La validez de un enlace al PDF acredita la procedencia de la cita. El respaldo de cada afirmación requiere cotejo con el pasaje. En la validación definitiva, la revisión preliminar por IA calificó como correctas 15/30 respuestas de Gemini y 7/30 de Ollama. La revisión sustantiva humana está pendiente. El banco histórico de 30 preguntas se conserva por separado. [Informe de validación](docs/iteracion_02/05_validacion_documentacion/11_validacion_tecnica_definitiva.md) · [Notas de versión](docs/entrega_final/11_notas_version_1_0_0.md) · [CHANGELOG](CHANGELOG.md). [Arquitectura del flujo RAG](docs/iteracion_02/03_motor_rag/02_flujo_rag_proveedor.md) · [Consolidación y limitaciones de 1.0.0](docs/iteracion_02/03_motor_rag/24_consolidacion_1_0.md)

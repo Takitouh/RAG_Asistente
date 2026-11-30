@@ -1,0 +1,119 @@
+[
+  {
+    "id": "uts_tg_2019",
+    "nombre": "Reglamento de Trabajo de Grado 2019",
+    "numero_version_institucional": null,
+    "is_active": 0,
+    "filename": "reglamento_trabajo_grado.pdf",
+    "sha256_pdf_efectivo": "7ed66bb0d80b147eadfc2590cfcade87b91d788a9ac316f21d0d33c15f3b48cb",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "uts_tg_2021",
+    "nombre": "Reglamento de Trabajo de Grado 2021",
+    "numero_version_institucional": null,
+    "is_active": 1,
+    "filename": "reglamento_2021.pdf",
+    "sha256_pdf_efectivo": "49d96d5d991e6381698d34b5447f49c9cac9d3fb9eb10ac4b198aa8a2d3df142",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_am_04_v18",
+    "nombre": "F-AM-04 Solicitud de Grado V18",
+    "numero_version_institucional": "18",
+    "is_active": 1,
+    "filename": "F-AM-04 Solicitud Grado V18..pdf",
+    "sha256_pdf_efectivo": "e4a4e55b1e17c4f1a40f09026a2ecf05b1ec64a76414abc481e702ab442ded01",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_124_v2",
+    "nombre": "F-DC-124 Propuesta de Trabajo de Grado V2",
+    "numero_version_institucional": "2.0",
+    "is_active": 1,
+    "filename": "F-DC-124 Propuesta trabajo grado  Investigación, Desarrollo Tecnológico, Monografía y Emprendimiento V2.pdf",
+    "sha256_pdf_efectivo": "e0bc9719826b1a5d1af53db1dc2309fb72bb5a04a917b96544d66301558dbf5b",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_125_v2",
+    "nombre": "F-DC-125 Informe Final de Trabajo de Grado V2",
+    "numero_version_institucional": "2.0",
+    "is_active": 1,
+    "filename": "F-DC-125  Informe final trabajo grado modalidad proyecto de investigación, desarrollo tecnológico, monografía, emprendimiento y seminario V2.pdf",
+    "sha256_pdf_efectivo": "42e78e329d92648e28fd402fd548b764502cbbd5ca97899e2161463c46449d0a",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_126_v2",
+    "nombre": "F-DC-126 Requerimiento de Empresa para Practicantes V2",
+    "numero_version_institucional": "2.0",
+    "is_active": 1,
+    "filename": "F-DC-126 Requerimiento de la empresa para solicitar practicantes V2.pdf",
+    "sha256_pdf_efectivo": "456b9a2336ea8bd94062d61e6511121fe23f0f3f12cd19d5480ec87b5f4252db",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_127_v2",
+    "nombre": "F-DC-127 Propuesta Modalidad Práctica V2",
+    "numero_version_institucional": "2.0",
+    "is_active": 1,
+    "filename": "F-DC-127 Propuesta de trabajo de grado_ Modalidad Práctica  V2.pdf",
+    "sha256_pdf_efectivo": "2de3259d1b6ad1cf8fe5216324ea6e51ac240475f0f8997ee3b87e73621e0526",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_128_v2",
+    "nombre": "F-DC-128 Informe Final Modalidad Práctica V2",
+    "numero_version_institucional": "2.0",
+    "is_active": 1,
+    "filename": "F-DC-128 Informe final de trabajo de grado en modalidad de práctica V2.pdf",
+    "sha256_pdf_efectivo": "f5030f920ec0839ede18f3020903f3d49d591766568f2e5c77a308b960028a6c",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_129_v2",
+    "nombre": "F-DC-129 Rejilla de Evaluación Informe Final V2",
+    "numero_version_institucional": "2.0",
+    "is_active": 1,
+    "filename": "F-DC-129 Rejilla de evaluación informe final de trabajo de grado V2.pdf",
+    "sha256_pdf_efectivo": "2445ef49909a45bcde8a518a7f647aeaee81debaaa80d1ef3776ee0fdc6531c3",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_130_v4",
+    "nombre": "F-DC-130 Concepto Final del Trabajo de Grado V4",
+    "numero_version_institucional": "4.0",
+    "is_active": 1,
+    "filename": "F-DC-130 Concepto final del trabajo de grado V4..pdf",
+    "sha256_pdf_efectivo": "0fbb5664fec90c9cf52ec924b8ddfe4aac336ec04cff2a392ae6fb96bcf624b0",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_f_dc_196_v2",
+    "nombre": "F-DC-196 Acta Terminación y Recibo a Satisfacción V2",
+    "numero_version_institucional": "2.0",
+    "is_active": 1,
+    "filename": "F-DC-196 Acta de Terminación y Recibo a Satisfacción de Prácticas V2.pdf",
+    "sha256_pdf_efectivo": "4eb0387581e63885879881fbbc36f87cffdc915a0eb3770f551e8cd14415f8b9",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_p_dc_28_v3",
+    "nombre": "P-DC-28 Presentación de la Propuesta de Trabajo de Grado",
+    "numero_version_institucional": "3.0",
+    "is_active": 1,
+    "filename": "P-DC-28.pdf",
+    "sha256_pdf_efectivo": "0e56b9f9213e5eed97939b50d12ba0f29943c4fe59caa7c192c8fe08e6aed6d8",
+    "coincide_sha256_registrado": true
+  },
+  {
+    "id": "ver_p_dc_29_v3",
+    "nombre": "P-DC-29 Presentación del Informe Final de Trabajo de Grado",
+    "numero_version_institucional": "3.0",
+    "is_active": 1,
+    "filename": "P-DC-29.pdf",
+    "sha256_pdf_efectivo": "2cefaf4dd494484d3748bc9320395fefb6cee1f15ca52ee6d7af737fc0777a41",
+    "coincide_sha256_registrado": true
+  }
+]

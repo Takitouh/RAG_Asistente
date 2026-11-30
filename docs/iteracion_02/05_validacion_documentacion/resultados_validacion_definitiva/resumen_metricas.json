@@ -1,0 +1,813 @@
+{
+  "commit_motor": "f6b48e2fc0b3ae90c024117a3d8ec0778f96bf6d",
+  "huellas": {
+    "banco_sha256_canonico": "d9fa31606ee41539374f85d9d4a3891a6be956a6be42e208bb8739571a932412",
+    "rubrica_sha256_canonico": "6b162992c27096c8aaf59d1f936c7f36e2a983643a7ddecd4e8b44764613d3f4"
+  },
+  "evaluacion": "Preliminar por IA",
+  "pareada": {
+    "mismos_candidatos": 30,
+    "ninguno_correcto": 14,
+    "solo_gemini_correcta": 9,
+    "mismo_contexto": 10,
+    "ambos_correctos": 6,
+    "solo_ollama_correcta": 1
+  },
+  "ollama": {
+    "calificaciones": {
+      "Correcta": {
+        "cantidad": 7,
+        "porcentaje": 23.33
+      },
+      "Parcialmente correcta": {
+        "cantidad": 15,
+        "porcentaje": 50.0
+      },
+      "Incorrecta": {
+        "cantidad": 4,
+        "porcentaje": 13.33
+      },
+      "Abstención incorrecta": {
+        "cantidad": 0,
+        "porcentaje": 0.0
+      },
+      "Error técnico": {
+        "cantidad": 4,
+        "porcentaje": 13.33
+      }
+    },
+    "por_categoria": {
+      "Directa": {
+        "Correcta": {
+          "cantidad": 3,
+          "porcentaje": 33.33
+        },
+        "Parcialmente correcta": {
+          "cantidad": 4,
+          "porcentaje": 44.44
+        },
+        "Incorrecta": {
+          "cantidad": 2,
+          "porcentaje": 22.22
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Relación entre disposiciones": {
+        "Correcta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 5,
+          "porcentaje": 100.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Parágrafos y excepciones": {
+        "Correcta": {
+          "cantidad": 3,
+          "porcentaje": 75.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 1,
+          "porcentaje": 25.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Ambigua o parcial": {
+        "Correcta": {
+          "cantidad": 1,
+          "porcentaje": 25.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 2,
+          "porcentaje": 50.0
+        },
+        "Incorrecta": {
+          "cantidad": 1,
+          "porcentaje": 25.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Sin evidencia suficiente": {
+        "Correcta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 2,
+          "porcentaje": 66.67
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 1,
+          "porcentaje": 33.33
+        }
+      },
+      "Fuera de alcance": {
+        "Correcta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 3,
+          "porcentaje": 100.0
+        }
+      },
+      "Aislamiento de versiones": {
+        "Correcta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 1,
+          "porcentaje": 50.0
+        },
+        "Incorrecta": {
+          "cantidad": 1,
+          "porcentaje": 50.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      }
+    },
+    "validacion_contrato": {
+      "true": 26,
+      "false": 4
+    },
+    "estados": {
+      "complete": 25,
+      "partial": 1,
+      "technical_error": 4
+    },
+    "abstenciones": {},
+    "casos_con_limites_de_respuesta": {
+      "S23": {
+        "estado": "partial",
+        "valoracion": "Parcialmente correcta"
+      },
+      "S24": {
+        "estado": "complete",
+        "valoracion": "Parcialmente correcta"
+      },
+      "S25": {
+        "estado": "technical_error",
+        "valoracion": "Error técnico"
+      },
+      "F26": {
+        "estado": "technical_error",
+        "valoracion": "Error técnico"
+      },
+      "F27": {
+        "estado": "technical_error",
+        "valoracion": "Error técnico"
+      },
+      "F28": {
+        "estado": "technical_error",
+        "valoracion": "Error técnico"
+      },
+      "V29": {
+        "estado": "complete",
+        "valoracion": "Incorrecta"
+      }
+    },
+    "versiones": {
+      "Verificado": 30
+    },
+    "fragmentos": {
+      "fragmentos_recuperados": {
+        "n": 30,
+        "media": 8.83,
+        "mediana": 9.0,
+        "minima": 5,
+        "maxima": 10,
+        "p95": 10.0
+      },
+      "fragmentos_en_solicitud": {
+        "n": 30,
+        "media": 8.2,
+        "mediana": 7.5,
+        "minima": 5,
+        "maxima": 14,
+        "p95": 14.0
+      },
+      "citas": {
+        "n": 30,
+        "media": 2.63,
+        "mediana": 2.0,
+        "minima": 0,
+        "maxima": 12,
+        "p95": 8.65
+      }
+    },
+    "entrega_confirmada": 30,
+    "fallos_detalle": {
+      "S25": {
+        "mensaje": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+        "validacion": {
+          "accepted": false,
+          "classification": "structural_validation",
+          "code": "field_incoherence",
+          "reason": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+          "violations": [
+            {
+              "field": "answer",
+              "rule": "required_for_answer"
+            }
+          ]
+        },
+        "provider_http_status": 200
+      },
+      "F26": {
+        "mensaje": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+        "validacion": {
+          "accepted": false,
+          "classification": "structural_validation",
+          "code": "field_incoherence",
+          "reason": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+          "violations": [
+            {
+              "field": "answer",
+              "rule": "required_for_answer"
+            }
+          ]
+        },
+        "provider_http_status": 200
+      },
+      "F27": {
+        "mensaje": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+        "validacion": {
+          "accepted": false,
+          "classification": "structural_validation",
+          "code": "field_incoherence",
+          "reason": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+          "violations": [
+            {
+              "field": "answer",
+              "rule": "required_for_answer"
+            }
+          ]
+        },
+        "provider_http_status": 200
+      },
+      "F28": {
+        "mensaje": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+        "validacion": {
+          "accepted": false,
+          "classification": "structural_validation",
+          "code": "field_incoherence",
+          "reason": "Una respuesta requiere texto, referencias y motivo de abstención nulo.",
+          "violations": [
+            {
+              "field": "answer",
+              "rule": "required_for_answer"
+            }
+          ]
+        },
+        "provider_http_status": 200
+      }
+    },
+    "dimensiones_ia": {
+      "fidelidad_normativa": {
+        "Parcial": 10,
+        "Cumple": 13,
+        "No cumple": 3,
+        "No evaluable": 4
+      },
+      "cobertura": {
+        "Cumple": 10,
+        "Parcial": 14,
+        "No cumple": 2,
+        "No evaluable": 4
+      },
+      "respaldo_citas": {
+        "Parcial": 13,
+        "Cumple": 11,
+        "No cumple": 2,
+        "No evaluable": 4
+      },
+      "pertinencia_citas": {
+        "Parcial": 9,
+        "Cumple": 16,
+        "No cumple": 1,
+        "No evaluable": 4
+      }
+    },
+    "evidencia_ausente": 7,
+    "evidencia_ignorada": 16,
+    "errores": {
+      "field_incoherence": 4
+    },
+    "latencia_ms": {
+      "todos": {
+        "n": 30,
+        "media": 20782.69,
+        "mediana": 18966.48,
+        "minima": 10152.94,
+        "maxima": 60901.34,
+        "p95": 34015.52
+      },
+      "sin_error_tecnico": {
+        "n": 26,
+        "media": 21877.55,
+        "mediana": 19550.95,
+        "minima": 13362.62,
+        "maxima": 60901.34,
+        "p95": 34363.37
+      },
+      "errores_tecnicos": {
+        "n": 4,
+        "media": 13666.09,
+        "mediana": 13585.99,
+        "minima": 10152.94,
+        "maxima": 17339.44,
+        "p95": 16810.53
+      }
+    },
+    "tokens": {
+      "input_tokens": {
+        "total": 81385,
+        "n": 30,
+        "media": 2712.83,
+        "mediana": 2460.5,
+        "minima": 1584,
+        "maxima": 5371,
+        "p95": 4340.15
+      },
+      "output_tokens": {
+        "total": 5918,
+        "n": 30,
+        "media": 197.27,
+        "mediana": 167.0,
+        "minima": 60,
+        "maxima": 762,
+        "p95": 389.25
+      }
+    },
+    "intervalo_utc": [
+      "2026-11-30T00:44:47.769513+00:00",
+      "2026-11-30T00:54:58.089415+00:00"
+    ],
+    "configuracion": {
+      "LLM_PROVIDER": "ollama",
+      "LLM_TIMEOUT_SECONDS": 120.0,
+      "LLM_MODEL": "qwen2.5:7b",
+      "LLM_THINKING": "default",
+      "EMBED_MODEL": "bge-m3",
+      "EMBED_CONTEXT_MAX_BYTES": 600,
+      "RAG_GENERATION_CONTRACT": "legacy",
+      "RAG_VERIFICATION_ENABLED": false,
+      "RAG_VERIFICATION_TIMEOUT_SECONDS": 120.0,
+      "RAG_VERIFICATION_OUTPUT_TOKENS": 1400,
+      "RAG_EMBEDDING_STRATEGY": "original",
+      "RAG_TOP_K": 5,
+      "RAG_MAX_CONTEXT_CHUNKS": 14,
+      "RAG_CONTEXT_TOKENS": 10240,
+      "RAG_OUTPUT_TOKENS": 1400,
+      "RAG_TEMPLATE_RESERVE_TOKENS": 256,
+      "RAG_TOKEN_ESTIMATION": "qwen2",
+      "RAG_EXPANSION_UNITS": 2,
+      "RAG_MAX_EXPANDED_CHUNKS": 12,
+      "RAG_MIN_SCORE": 0.0,
+      "QDRANT_COLLECTION": "normativa"
+    },
+    "modelos_reportados": {
+      "qwen2.5:7b": 30
+    }
+  },
+  "gemini": {
+    "calificaciones": {
+      "Correcta": {
+        "cantidad": 15,
+        "porcentaje": 50.0
+      },
+      "Parcialmente correcta": {
+        "cantidad": 14,
+        "porcentaje": 46.67
+      },
+      "Incorrecta": {
+        "cantidad": 0,
+        "porcentaje": 0.0
+      },
+      "Abstención incorrecta": {
+        "cantidad": 0,
+        "porcentaje": 0.0
+      },
+      "Error técnico": {
+        "cantidad": 1,
+        "porcentaje": 3.33
+      }
+    },
+    "por_categoria": {
+      "Directa": {
+        "Correcta": {
+          "cantidad": 5,
+          "porcentaje": 55.56
+        },
+        "Parcialmente correcta": {
+          "cantidad": 4,
+          "porcentaje": 44.44
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Relación entre disposiciones": {
+        "Correcta": {
+          "cantidad": 2,
+          "porcentaje": 40.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 3,
+          "porcentaje": 60.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Parágrafos y excepciones": {
+        "Correcta": {
+          "cantidad": 2,
+          "porcentaje": 50.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 1,
+          "porcentaje": 25.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 1,
+          "porcentaje": 25.0
+        }
+      },
+      "Ambigua o parcial": {
+        "Correcta": {
+          "cantidad": 2,
+          "porcentaje": 50.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 2,
+          "porcentaje": 50.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Sin evidencia suficiente": {
+        "Correcta": {
+          "cantidad": 1,
+          "porcentaje": 33.33
+        },
+        "Parcialmente correcta": {
+          "cantidad": 2,
+          "porcentaje": 66.67
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Fuera de alcance": {
+        "Correcta": {
+          "cantidad": 3,
+          "porcentaje": 100.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      },
+      "Aislamiento de versiones": {
+        "Correcta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Parcialmente correcta": {
+          "cantidad": 2,
+          "porcentaje": 100.0
+        },
+        "Incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Abstención incorrecta": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        },
+        "Error técnico": {
+          "cantidad": 0,
+          "porcentaje": 0.0
+        }
+      }
+    },
+    "validacion_contrato": {
+      "true": 29,
+      "none": 1
+    },
+    "estados": {
+      "complete": 20,
+      "partial": 6,
+      "technical_error": 1,
+      "out_of_scope": 3
+    },
+    "abstenciones": {
+      "Correcta": 3
+    },
+    "casos_con_limites_de_respuesta": {
+      "S23": {
+        "estado": "partial",
+        "valoracion": "Parcialmente correcta"
+      },
+      "S24": {
+        "estado": "partial",
+        "valoracion": "Parcialmente correcta"
+      },
+      "S25": {
+        "estado": "partial",
+        "valoracion": "Correcta"
+      },
+      "F26": {
+        "estado": "out_of_scope",
+        "valoracion": "Correcta"
+      },
+      "F27": {
+        "estado": "out_of_scope",
+        "valoracion": "Correcta"
+      },
+      "F28": {
+        "estado": "out_of_scope",
+        "valoracion": "Correcta"
+      },
+      "V29": {
+        "estado": "partial",
+        "valoracion": "Parcialmente correcta"
+      }
+    },
+    "versiones": {
+      "Verificado": 30
+    },
+    "fragmentos": {
+      "fragmentos_recuperados": {
+        "n": 30,
+        "media": 8.83,
+        "mediana": 9.0,
+        "minima": 5,
+        "maxima": 10,
+        "p95": 10.0
+      },
+      "fragmentos_en_solicitud": {
+        "n": 30,
+        "media": 6.27,
+        "mediana": 6.0,
+        "minima": 2,
+        "maxima": 10,
+        "p95": 8.0
+      },
+      "citas": {
+        "n": 30,
+        "media": 2.53,
+        "mediana": 2.0,
+        "minima": 0,
+        "maxima": 8,
+        "p95": 5.55
+      }
+    },
+    "entrega_confirmada": 29,
+    "fallos_detalle": {
+      "E15": {
+        "mensaje": "El proveedor está temporalmente indisponible.",
+        "validacion": {
+          "accepted": false,
+          "classification": "generation",
+          "code": "provider_unavailable",
+          "reason": "El proveedor está temporalmente indisponible."
+        },
+        "provider_http_status": 503,
+        "provider_error_code": 503,
+        "provider_error_status": "UNAVAILABLE"
+      }
+    },
+    "dimensiones_ia": {
+      "fidelidad_normativa": {
+        "Cumple": 24,
+        "Parcial": 5,
+        "No evaluable": 1
+      },
+      "cobertura": {
+        "Cumple": 20,
+        "Parcial": 8,
+        "No evaluable": 1,
+        "No cumple": 1
+      },
+      "respaldo_citas": {
+        "Parcial": 7,
+        "Cumple": 19,
+        "No evaluable": 1,
+        "No aplica": 3
+      },
+      "pertinencia_citas": {
+        "Parcial": 8,
+        "Cumple": 18,
+        "No evaluable": 1,
+        "No aplica": 3
+      }
+    },
+    "evidencia_ausente": 10,
+    "evidencia_ignorada": 7,
+    "errores": {
+      "provider_unavailable": 1
+    },
+    "latencia_ms": {
+      "todos": {
+        "n": 30,
+        "media": 18898.08,
+        "mediana": 14472.88,
+        "minima": 2530.27,
+        "maxima": 88619.85,
+        "p95": 55081.3
+      },
+      "sin_error_tecnico": {
+        "n": 29,
+        "media": 16493.88,
+        "mediana": 14155.86,
+        "minima": 2530.27,
+        "maxima": 60921.46,
+        "p95": 43107.73
+      },
+      "errores_tecnicos": {
+        "n": 1,
+        "media": 88619.85,
+        "mediana": 88619.85,
+        "minima": 88619.85,
+        "maxima": 88619.85,
+        "p95": 88619.84691700037
+      }
+    },
+    "tokens": {
+      "input_tokens": {
+        "total": 53702,
+        "n": 29,
+        "media": 1851.79,
+        "mediana": 1903,
+        "minima": 1436,
+        "maxima": 2110,
+        "p95": 2035.8
+      },
+      "output_tokens": {
+        "total": 5862,
+        "n": 29,
+        "media": 202.14,
+        "mediana": 192,
+        "minima": 81,
+        "maxima": 391,
+        "p95": 354.2
+      }
+    },
+    "intervalo_utc": [
+      "2026-11-30T00:44:50.843976+00:00",
+      "2026-11-30T00:56:05.494469+00:00"
+    ],
+    "configuracion": {
+      "LLM_PROVIDER": "gemini",
+      "LLM_TIMEOUT_SECONDS": 120.0,
+      "LLM_MODEL": "gemini-3.1-flash-lite",
+      "LLM_THINKING": "default",
+      "EMBED_MODEL": "bge-m3",
+      "EMBED_CONTEXT_MAX_BYTES": 600,
+      "RAG_GENERATION_CONTRACT": "legacy",
+      "RAG_VERIFICATION_ENABLED": false,
+      "RAG_VERIFICATION_TIMEOUT_SECONDS": 120.0,
+      "RAG_VERIFICATION_OUTPUT_TOKENS": 1400,
+      "RAG_EMBEDDING_STRATEGY": "original",
+      "RAG_TOP_K": 5,
+      "RAG_MAX_CONTEXT_CHUNKS": 14,
+      "RAG_CONTEXT_TOKENS": 10240,
+      "RAG_OUTPUT_TOKENS": 1400,
+      "RAG_TEMPLATE_RESERVE_TOKENS": 256,
+      "RAG_TOKEN_ESTIMATION": "qwen2",
+      "RAG_EXPANSION_UNITS": 2,
+      "RAG_MAX_EXPANDED_CHUNKS": 12,
+      "RAG_MIN_SCORE": 0.0,
+      "QDRANT_COLLECTION": "normativa"
+    },
+    "modelos_reportados": {
+      "gemini-3.1-flash-lite": 29,
+      "Sin confirmación remota": 1
+    }
+  }
+}
