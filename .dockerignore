@@ -1,44 +1,35 @@
-# Entornos virtuales y cache Python
-.venv/
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
+# Solo los archivos que consumen las etapas de compilación.
+**
+!Dockerfile
+!README.md
+!pyproject.toml
+!uv.lock
+!src/
+!src/**
+!frontend/
+frontend/*
+!frontend/index.html
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/postcss.config.js
+!frontend/tailwind.config.js
+!frontend/tsconfig.json
+!frontend/tsconfig.node.json
+!frontend/vite.config.ts
+!frontend/src/
+!frontend/src/**
 
-# Node
+# Excluir artefactos y datos locales incluso dentro de un directorio incluido.
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+**/.env*
+**/*.key
+**/*.pem
+**/*.log
+**/*.db
+**/*.sqlite*
+**/*.zip
+frontend/src/tests/
 frontend/node_modules/
 frontend/dist/
-
-# Datos locales (se montan como volúmenes)
-data/
-
-# Git y docs
-.git/
-.gitignore
-docs/
-*.md
-!README.md
-!src/**/*.md
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# Archivos pesados
-*.zip
-*.tar.gz
-
-# Configuración de desarrollo
-.env
-.env.*
-docker-compose.yml
-
-# Fuentes documentales y configuración local
-documentos_fuente/
-.agents/
-.codex/

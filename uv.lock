@@ -1066,20 +1066,6 @@ wheels = [
 ]
 
 [[package]]
-name = "llama-index-vector-stores-qdrant"
-version = "0.10.4"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "grpcio" },
-    { name = "llama-index-core" },
-    { name = "qdrant-client" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/15/79/6135a46ce5a8d4a2e1d4c4d9a8e16aeda210c42065d7713371db4bd32d3d/llama_index_vector_stores_qdrant-0.10.4.tar.gz", hash = "sha256:e00f89c5678089d7b9f8e386108a2ae607cc4254e991b9cfaf871dbbefe819e7", size = 14777 }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/12/3c/cf0f158ece12ddc30cba6b507daa064fa8f3d4a7acbb2e50326eb3ba5040/llama_index_vector_stores_qdrant-0.10.4-py3-none-any.whl", hash = "sha256:44a3829a99fdf5dfb5971974f2f82c38db264a5cdff74fb564403893bcc8c35d", size = 15052 },
-]
-
-[[package]]
 name = "llama-index-workflows"
 version = "2.26.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1401,21 +1387,17 @@ wheels = [
 
 [[package]]
 name = "normativa-tg"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "llama-index-core" },
     { name = "llama-index-embeddings-ollama" },
-    { name = "llama-index-llms-ollama" },
-    { name = "llama-index-vector-stores-qdrant" },
     { name = "pdfplumber" },
-    { name = "psutil" },
     { name = "pydantic-settings" },
     { name = "pypdfium2" },
     { name = "pytesseract" },
-    { name = "pytest" },
     { name = "python-multipart" },
     { name = "qdrant-client" },
     { name = "uvicorn" },
@@ -1423,6 +1405,9 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "llama-index-llms-ollama" },
+    { name = "psutil" },
+    { name = "pytest" },
     { name = "reportlab" },
 ]
 
@@ -1432,21 +1417,22 @@ requires-dist = [
     { name = "httpx" },
     { name = "llama-index-core" },
     { name = "llama-index-embeddings-ollama" },
-    { name = "llama-index-llms-ollama" },
-    { name = "llama-index-vector-stores-qdrant" },
     { name = "pdfplumber" },
-    { name = "psutil" },
     { name = "pydantic-settings" },
     { name = "pypdfium2", specifier = ">=5.14.0" },
     { name = "pytesseract", specifier = ">=0.3.13" },
-    { name = "pytest" },
     { name = "python-multipart" },
     { name = "qdrant-client" },
     { name = "uvicorn" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "reportlab", specifier = ">=5.0.1" }]
+dev = [
+    { name = "llama-index-llms-ollama" },
+    { name = "psutil" },
+    { name = "pytest" },
+    { name = "reportlab", specifier = ">=5.0.1" },
+]
 
 [[package]]
 name = "numpy"

@@ -7,6 +7,8 @@
 
 ---
 
+> Para el candidato 1.0.0, usar la instalación del [README](../../README.md), el perfil de [proveedores](../iteracion_02/03_motor_rag/23_proveedores_generativos.md) y la [arquitectura vigente](../iteracion_02/03_motor_rag/02_flujo_rag_proveedor.md). Este manual conserva el contexto histórico de las pruebas y el Reglamento de 2019.
+
 ## 1. Descripción General y Arquitectura
 
 **NORMATIVA-TG UTS** es una plataforma de software académico diseñada para resolver consultas en lenguaje natural sobre el Reglamento de Trabajo de Grado de las Unidades Tecnológicas de Santander. 
@@ -126,13 +128,13 @@ curl http://localhost:6333/collections
 El proyecto utiliza el gestor de paquetes de alto rendimiento `uv`:
 ```bash
 # Sincronizar el entorno virtual determinista
-uv sync
+uv sync --python 3.12 --locked --no-dev
 ```
 
 ### 4.5. Instalación y Compilación del Frontend (React)
 ```bash
 cd frontend
-npm install
+npm ci
 npm run build
 cd ..
 ```
@@ -144,7 +146,10 @@ cd ..
 El archivo `.env` en la raíz del proyecto define los parámetros de ejecución:
 
 ```env
-# Conectividad con Ollama Local
+# Generación local por defecto. La clave se guarda solo en el backend.
+LLM_PROVIDER=ollama
+GOOGLE_API_KEY=
+OPENROUTER_API_KEY=
 OLLAMA_BASE_URL=http://localhost:11434
 LLM_MODEL=qwen2.5:7b
 EMBED_MODEL=bge-m3
@@ -158,7 +163,7 @@ SQLITE_PATH=data/db/normativa.db
 DATA_DIR=data
 
 # Seguridad y Autenticación Administrativa
-ADMIN_API_KEY=dev-admin-secret-key
+ADMIN_API_KEY=
 
 # Umbrales Heurísticos
 OCR_CONFIDENCE_THRESHOLD=75.0
@@ -177,7 +182,7 @@ ollama serve
 
 ### Terminal 2: Backend FastAPI
 ```bash
-uv run uvicorn normativa.api.main:app --host 0.0.0.0 --port 8000 --reload
+uv run uvicorn normativa.api.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 - Documentación OpenAPI interactiva (Swagger UI): `http://localhost:8000/docs`
 - Verificación de salud: `http://localhost:8000/health`
