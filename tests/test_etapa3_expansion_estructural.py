@@ -68,3 +68,153 @@ def test_multpage_article_stays_within_version(synthetic):
     result = expand_normative_context([root], path, "antigua")
     assert [chunk.chunk_id for chunk in result] == ["cuerpo", "literal-a", "excepcion"]
     assert all(chunk.version_id == "antigua" for chunk in result)
+
+
+def set_text(path, chunk, text, title=""):
+    with closing(db.get_connection(path)) as conn, conn:
+        conn.execute("UPDATE chunks SET texto=?, capitulo_titulo=? WHERE id=?", (text, title, chunk.chunk_id))
+    chunk.text = text
+    chunk.payload.update(texto=text, capitulo_titulo=title)
+    return chunk
+
+
+def test_markers_repeated_keep_ingestion_order_and_document(synthetic):
+    path, _ = synthetic
+    body = register(path, "art_4_cuerpo", "reglamento", 4, 1, 1, "Artículo 4")
+    first = register(path, "art_4_inc_a", "reglamento", 4, 1, 1, "Artículo 4, Inciso a", literal="a")
+    second = register(path, "art_4_inc_b", "reglamento", 4, 1, 1, "Artículo 4, Inciso b", literal="b")
+    repeat = register(path, "art_4_inc_a_bis", "reglamento", 4, 1, 1, "Artículo 4, Inciso a", literal="a")
+    par = register(path, "art_4_par_único", "reglamento", 4, 1, 1, "Artículo 4, Parágrafo único")
+    register(path, "exterior", "reglamento", 4, 1, 1, "Artículo 4", "nueva")
+    other = register(path, "mismo-numero", "reglamento", 4, 1, 1, "Artículo 4")
+    with closing(db.get_connection(path)) as conn, conn:
+        conn.execute("UPDATE chunks SET document_id='nueva' WHERE id=?", (other.chunk_id,))
+    ordered = expand_normative_context([repeat], path, "plantilla")
+    assert [c.chunk_id for c in ordered] == [c.chunk_id for c in [body, first, second, repeat, par]]
+
+
+def test_selective_enumeration_rescues_list_and_condition_beyond_seeds(synthetic, monkeypatch):
+    path, retriever = synthetic
+    body = set_text(path, register(path, "clasificacion", "reglamento", 41, 1, 1, "Artículo 41"),
+                    "Las categorías disponibles son las siguientes:", "Categorías disponibles")
+    literals = [register(path, f"clase-{letter}", "reglamento", 41, 1, 1, f"Artículo 41, Inciso {letter}", literal=letter)
+                for letter in "abc"]
+    constraint = register(path, "limite", "reglamento", 42, 2, 2, "Artículo 42")
+    exception = set_text(path, register(path, "limite_par_único", "reglamento", 42, 2, 2,
+                                       "Artículo 42, Parágrafo único"),
+                         "Se admiten tres bajo los criterios de este artículo.")
+    decoy = set_text(path, register(path, "ruido", "reglamento", 43, 1, 1, "Artículo 43"),
+                     "Requisitos de acceso a varios programas.", "Requisitos de acceso")
+    register(path, "ruido-a", "reglamento", 43, 1, 1, "Artículo 43, Inciso a", literal="a")
+    monkeypatch.setattr(retriever, "_semantic_search", lambda *_: [decoy, exception])
+    monkeypatch.setattr(retriever, "_lexical_search", lambda *_: [])
+    result = retriever.retrieve("¿Cuáles son las categorías disponibles? ¿Cuántos pueden integrar los equipos?",
+                                ["plantilla"])
+    assert result.seeds == [decoy, exception]
+    assert [g.reason for g in result.structural_groups] == ["enumeration", "condition"]
+    generator = NormativeGenerator(config=Settings(RAG_MAX_CONTEXT_CHUNKS=6, LLM_PROVIDER="ollama",
+                                                 RAG_TOKEN_ESTIMATION="bytes"))
+    selected = generator.select_context("Pregunta de prueba", result.chunks,
+                                        structural_groups=tuple(result.structural_groups))
+    assert [c.chunk_id for c in selected.chunks] == [c.chunk_id for c in [body, *literals, constraint, exception]]
+    assert not any(c.chunk_id == "ruido-a" for c in result.chunks)
+
+
+def test_large_article_withholds_incomplete_enumeration_and_keeps_other_article(synthetic, monkeypatch):
+    path, retriever = synthetic
+    body = register(path, "comite", "reglamento", 26, 1, 1, "Artículo 26")
+    members = [register(path, f"comite-{letter}", "reglamento", 26, 1, 1, f"Artículo 26, Inciso {letter}", literal=letter)
+               for letter in "abcdefghijklmno"]
+    other = register(path, "requisito-53", "reglamento", 53, 2, 2, "Artículo 53")
+    monkeypatch.setattr(retriever, "_semantic_search", lambda *_: [other])
+    monkeypatch.setattr(retriever, "_lexical_search", lambda *_: [])
+    retriever.top_k = 17
+    query = "¿Cuáles son todas las funciones del artículo 26? ¿Qué requisito se aplica aparte?"
+    result = retriever.retrieve(query, ["plantilla"])
+    groups = tuple(result.structural_groups)
+    assert set(groups[0].required_ids) == {c.chunk_id for c in [body, *members]}
+    generator = NormativeGenerator(config=Settings(RAG_MAX_CONTEXT_CHUNKS=14, LLM_PROVIDER="ollama",
+                                                 RAG_TOKEN_ESTIMATION="bytes"))
+    for chunks in ([body, *members, other], [c for c in result.chunks if c.chunk_id != "comite-a"]):
+        selected = generator.select_context(query, chunks, structural_groups=groups)
+        assert [c.chunk_id for c in selected.chunks] == [other.chunk_id]
+        assert groups[0].unit in selected.incomplete_units
+
+
+def test_literal_question_keeps_parent_and_does_not_expand_neighbor(synthetic, monkeypatch):
+    from normativa.generation.citations import build_citations
+
+    path, retriever = synthetic
+    body = register(path, "requisitos-52", "reglamento", 52, 1, 1, "Artículo 52")
+    register(path, "requisitos-52-a", "reglamento", 52, 1, 1, "Artículo 52, Inciso a", literal="a")
+    target = register(path, "requisitos-52-b", "reglamento", 52, 2, 2, "Artículo 52, Inciso b", literal="b")
+    neighbor = register(path, "requisitos-53", "reglamento", 53, 2, 2, "Artículo 53")
+    monkeypatch.setattr(retriever, "_semantic_search", lambda *_: [neighbor])
+    monkeypatch.setattr(retriever, "_lexical_search", lambda *_: [])
+    result = retriever.retrieve("¿Qué establece el literal b del artículo 52?", ["plantilla"])
+    assert [c.chunk_id for c in result.chunks] == [body.chunk_id, target.chunk_id, neighbor.chunk_id]
+    assert result.structural_groups[0].required_ids == (body.chunk_id, target.chunk_id)
+    citation, = build_citations(result.chunks, [target.chunk_id])
+    assert (citation.chunk_id, citation.page_start, citation.articulo_numero) == (target.chunk_id, 2, 52)
+
+
+def test_independent_query_does_not_discover_unrelated_lists(synthetic, monkeypatch):
+    path, retriever = synthetic
+    body = set_text(path, register(path, "novedad", "reglamento", 50, 1, 1, "Artículo 50"),
+                    "El producto es obligatorio en todas las modalidades.")
+    set_text(path, register(path, "modalidades", "reglamento", 51, 1, 1, "Artículo 51"),
+             "Las modalidades son las siguientes:", "Modalidades del trabajo")
+    register(path, "modalidades-a", "reglamento", 51, 1, 1, "Artículo 51, Inciso a", literal="a")
+    monkeypatch.setattr(retriever, "_semantic_search", lambda *_: [body])
+    monkeypatch.setattr(retriever, "_lexical_search", lambda *_: [])
+    result = retriever.retrieve("¿Es obligatorio el producto en todas las modalidades?", ["plantilla"])
+    assert result.chunks == [body]
+    assert not result.structural_groups
+
+
+def test_budget_rejects_atomic_list_but_retains_independent_evidence(synthetic):
+    from normativa.retrieval.models import StructuralGroup
+
+    path, _ = synthetic
+    body = register(path, "lista-cuerpo", "reglamento", 20, 1, 1, "Artículo 20")
+    literal = set_text(path, register(path, "lista-a", "reglamento", 20, 1, 1, "Artículo 20, Inciso a", literal="a"),
+                       "X" * 9000)
+    other = register(path, "apartado", "reglamento", 21, 1, 1, "Artículo 21")
+    group = StructuralGroup(structural_unit(body), (body.chunk_id, literal.chunk_id), "enumeration")
+    generator = NormativeGenerator(config=Settings(LLM_PROVIDER="ollama", RAG_TOKEN_ESTIMATION="bytes"))
+    selected = generator.select_context("Pregunta de prueba", [body, literal, other], structural_groups=(group,))
+    assert selected.chunks == [other]
+    assert selected.omitted_by_budget == ["lista-cuerpo", "lista-a"]
+    assert group.unit in selected.incomplete_units
+
+
+def test_seed_selection_prioritizes_supported_units_across_versions(synthetic):
+    from normativa.generation.providers import SimulatedLLMProvider
+
+    path, retriever = synthetic
+    first = register(path, "actividad", "actividad_procedimiento", 6, 7, 7, "P-X, 7.1 Actividad 6")
+    near = set_text(path, register(
+        path, "actividad-previa", "actividad_procedimiento", 5, 7, 7, "P-X, 7.1 Actividad 5",
+    ), "Texto accesorio. " * 220)
+    template = set_text(path, register(path, "plantilla-extensa", "formato_seccion", 1, 1, 1, "Plantilla"),
+                        "Campos de la plantilla. " * 200)
+    rule = register(path, "regla", "reglamento", 71, 1, 1, "Artículo 71", "antigua")
+    condition = register(path, "condicion", "reglamento", 71, 2, 2, "Artículo 71, Parágrafo 1", "antigua",
+                         paragraph="1")
+    exception = register(path, "excepcion", "reglamento", 71, 3, 3, "Artículo 71, Parágrafo 2", "antigua",
+                         paragraph="2")
+    register(path, "otra-version", "reglamento", 71, 3, 3, "Artículo 71, Parágrafo 2", "nueva", paragraph="2")
+    seeds = [first, template, rule, condition]
+    candidates = retriever._context_order(seeds)
+    assert exception.chunk_id in {chunk.chunk_id for chunk in candidates}
+    assert "otra-version" not in {chunk.chunk_id for chunk in candidates}
+    config = Settings(_env_file=None, RAG_CONTEXT_TOKENS=5500, RAG_TOKEN_ESTIMATION="bytes")
+    generator = NormativeGenerator(config=config, provider=SimulatedLLMProvider())
+    selection = generator.select_context(
+        "¿Qué regla aplica?", candidates, seed_ids=tuple(chunk.chunk_id for chunk in seeds),
+    )
+    assert [chunk.chunk_id for chunk in selection.chunks] == [
+        first.chunk_id, rule.chunk_id, condition.chunk_id, exception.chunk_id,
+    ]
+    assert set(selection.omitted_by_budget) == {near.chunk_id, template.chunk_id}
+    assert structural_unit(rule) not in selection.incomplete_units

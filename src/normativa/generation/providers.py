@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from functools import lru_cache
 from typing import Literal, Protocol
 
@@ -18,15 +20,33 @@ class GenerationError(RuntimeError):
     def __init__(
         self, message: str, completion: GenerationCompletion | None = None, *, code: str = "generation_error",
         violations: list[dict] | None = None,
+        transient: bool = False, retry_after: float | None = None,
     ) -> None:
         super().__init__(message)
         self.completion = completion
         self.code = code
         self.violations = violations or []
+        self.transient = transient
+        self.retry_after = retry_after
 
 
 class GenerationTimeout(GenerationError):
     """El proveedor agotó su tiempo de espera."""
+
+
+def retry_after_seconds(value: str | None) -> float | None:
+    if not value:
+        return None
+    value = value.strip()
+    if re.fullmatch(r"[0-9]+", value):
+        return float(value)
+    try:
+        target = parsedate_to_datetime(value)
+        if target.tzinfo is not None:
+            return max(0.0, (target - datetime.now(timezone.utc)).total_seconds())
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return None
 
 
 @dataclass(frozen=True)
@@ -135,17 +155,27 @@ class OllamaProvider:
         if request.capture is not None:
             request.capture["request"] = payload
         try:
-            response = httpx.post(f"{self.base_url}/api/chat", json=payload, timeout=request.timeout or self.timeout)
+            timeout = self.timeout if request.timeout is None else min(request.timeout, self.timeout)
+            response = httpx.post(f"{self.base_url}/api/chat", json=payload, timeout=timeout)
         except httpx.TimeoutException as exc:
             request.record_transport(provider_failure_type=type(exc).__name__)
-            raise GenerationTimeout("Ollama agotó el tiempo de espera.", code="timeout") from exc
+            raise GenerationTimeout("Ollama agotó el tiempo de espera.", code="timeout",
+                                    transient=isinstance(exc, httpx.ConnectTimeout)) from exc
         except httpx.HTTPError as exc:
             request.record_transport(provider_failure_type=type(exc).__name__)
-            raise GenerationError("Falló la comunicación con Ollama.", code="provider_communication") from exc
+            raise GenerationError("Falló la comunicación con Ollama.", code="provider_communication",
+                                  transient=isinstance(exc, httpx.ConnectError)) from exc
 
         request.record_transport(provider_http_status=response.status_code)
-        if response.status_code == 429:
-            raise GenerationError("Ollama alcanzó su límite de uso.", code="quota")
+        if response.status_code in {429, 502, 503}:
+            status = response.status_code
+            delay = retry_after_seconds(response.headers.get("Retry-After"))
+            raise GenerationError(
+                f"Ollama devolvió HTTP {status}.", code="quota" if status == 429 else "provider_communication",
+                transient=status != 429 or delay is not None, retry_after=delay,
+            )
+        if response.status_code in {401, 403, 404}:
+            raise GenerationError("Comprueba el acceso y la configuración del modelo.", code="provider_configuration")
         if response.status_code in {408, 504}:
             raise GenerationTimeout("Ollama agotó el tiempo de espera.", code="timeout")
         try:
@@ -227,7 +257,7 @@ class SimulatedLLMProvider:
         return self.response
 
 
-def get_llm_provider(config: Settings) -> LLMProvider:
+def get_llm_provider(config: Settings, *, for_contextualization: bool = False) -> LLMProvider:
     provider = config.LLM_PROVIDER.strip().lower()
     if provider == "ollama":
         return OllamaProvider(config.LLM_MODEL, config.OLLAMA_BASE_URL, config.LLM_TIMEOUT_SECONDS,
@@ -237,8 +267,8 @@ def get_llm_provider(config: Settings) -> LLMProvider:
     if provider in {"gemini", "openrouter"}:
         from normativa.generation.external import GeminiProvider, OpenRouterProvider
 
-        if config.RAG_GENERATION_CONTRACT != "legacy" or config.RAG_VERIFICATION_ENABLED:
-            raise GenerationError("El proveedor externo requiere el contrato legacy sin verificador.",
+        if not for_contextualization and (config.RAG_GENERATION_CONTRACT != "legacy" or (provider == "openrouter" and config.RAG_VERIFICATION_ENABLED)):
+            raise GenerationError("El proveedor externo requiere legacy; OpenRouter no admite verificación.",
                                   code="provider_configuration")
         if provider == "gemini":
             return GeminiProvider(config.LLM_MODEL, config.GOOGLE_API_KEY, config.LLM_TIMEOUT_SECONDS)

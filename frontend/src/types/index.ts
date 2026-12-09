@@ -53,6 +53,11 @@ export interface Citation {
   texto_fragmento: string;
 }
 
+export interface HistoryMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface QueryResponse {
   answer: string;
   document_name: string | null;
@@ -61,12 +66,14 @@ export interface QueryResponse {
   abstention_reason: string | null;
   disclaimer: string;
   latency_ms: number;
-  status?: 'complete' | 'partial' | 'insufficient_evidence' | 'out_of_scope' | 'technical_error' | 'social';
+  status?: 'complete' | 'partial' | 'insufficient_evidence' | 'out_of_scope' | 'technical_error' | 'social' | 'clarification';
   answered_parts?: string[];
   unanswered_parts?: string[];
+  verification_status?: 'disabled' | 'not_applicable' | 'verified' | 'corrected' | 'unavailable';
   response_type?: 'greeting' | 'normative' | 'clarification' | 'abstention' | 'partial' | 'out_of_scope' | 'error';
   clarification_needed?: boolean;
   clarification_question?: string | null;
+  corpus_fingerprint?: string | null;
 }
 
 export interface NormativeVersion {
@@ -110,6 +117,7 @@ export interface ActiveVersionResponse {
   active_version: PublicVersion | null;
   has_active_version: boolean;
   active_corpus?: PublicVersion[];
+  corpus_fingerprint?: string;
 }
 
 export interface AdminStats {
@@ -162,6 +170,7 @@ export interface ChatMessageItem {
   error?: boolean;
   status?: QueryResponse["status"] | "unavailable";
   disclaimer?: string;
+  verification_status?: 'disabled' | 'not_applicable' | 'verified' | 'corrected' | 'unavailable';
   response_type?: 'greeting' | 'normative' | 'clarification' | 'abstention' | 'partial' | 'out_of_scope' | 'error';
   unanswered_parts?: string[];
   clarification_needed?: boolean;

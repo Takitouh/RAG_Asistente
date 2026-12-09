@@ -9,8 +9,13 @@ class Settings(BaseSettings):
 
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     LLM_PROVIDER: str = "ollama"
+    RAG_QUERY_TIMEOUT_SECONDS: float = Field(default=120.0, gt=0, allow_inf_nan=False)
     LLM_TIMEOUT_SECONDS: float = Field(default=120.0, gt=0)
     LLM_MODEL: str = "qwen2.5:7b"
+    CONTEXTUALIZATION_ENABLED: bool = True
+    CONTEXTUALIZATION_ALLOW_EXTERNAL_HISTORY: bool = False
+    CONTEXTUALIZATION_PROVIDER: str = ""
+    CONTEXTUALIZATION_MODEL: str = ""
     GOOGLE_API_KEY: SecretStr = SecretStr("")
     OPENROUTER_API_KEY: SecretStr = SecretStr("")
     LLM_THINKING: Literal["default", "off", "on"] = "default"
@@ -54,6 +59,17 @@ class Settings(BaseSettings):
                 raise ValueError("La colección de consulta contextual debe ser independiente.")
             return self.QDRANT_EXPERIMENT_COLLECTION
         return self.QDRANT_COLLECTION
+
+    @property
+    def conversational_profile_allowed(self) -> bool:
+        """Solo el perfil evaluado puede usar historial en consultas de producción."""
+        provider = (self.CONTEXTUALIZATION_PROVIDER or self.LLM_PROVIDER).strip().lower()
+        model = (self.CONTEXTUALIZATION_MODEL or self.LLM_MODEL).strip()
+        return (
+            self.CONTEXTUALIZATION_ENABLED
+            and self.CONTEXTUALIZATION_ALLOW_EXTERNAL_HISTORY
+            and (provider, model) == ("gemini", "gemini-3.1-flash-lite")
+        )
 
 
 settings = Settings()

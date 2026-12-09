@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from math import ceil
 import re
 from datetime import datetime, timezone
 from threading import BoundedSemaphore
@@ -9,13 +10,14 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from normativa.api.documents import document_token, public_version
 from normativa.config import settings
 from normativa.corpus import db
+from normativa.generation.conversation import MAX_HISTORY_MESSAGES, HistoryMessage
 from normativa.generation.generator import ResponseStatus
-from normativa.generation.rag_service import RAGService
+from normativa.generation.rag_service import QueryStatus, RAGService, public_error_message
 from normativa.tracing.db import insert_trace
 from normativa.tracing.models import QueryTrace
 
@@ -29,6 +31,16 @@ query_router = APIRouter(prefix="/api", tags=["Consulta RAG"])
 
 class QueryRequest(BaseModel):
     query: str = Field(..., min_length=3, max_length=1000, description="Pregunta en lenguaje natural")
+    history: list[HistoryMessage] = Field(default_factory=list, max_length=MAX_HISTORY_MESSAGES)
+    corpus_fingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+    @field_validator("history")
+    @classmethod
+    def check_turns(cls, history: list[HistoryMessage]) -> list[HistoryMessage]:
+        roles = [message.role for message in history]
+        if roles != ["user", "assistant"] * (len(roles) // 2):
+            raise ValueError("El historial debe contener intercambios completos.")
+        return history
 
 
 class CitationOut(BaseModel):
@@ -52,7 +64,7 @@ class CitationOut(BaseModel):
 
 
 class QueryResponse(BaseModel):
-    status: ResponseStatus
+    status: QueryStatus
     answer: str
     document_name: str | None
     citations: list[CitationOut]
@@ -61,11 +73,13 @@ class QueryResponse(BaseModel):
     disclaimer: str
     latency_ms: float
     error_kind: str | None = None
+    verification_status: str = "disabled"
     response_type: str = "normative"  # "greeting", "normative", "clarification", "abstention"
     clarification_needed: bool = False
     clarification_question: str | None = None
     answered_parts: list[str] = Field(default_factory=list)
     unanswered_parts: list[str] = Field(default_factory=list)
+    corpus_fingerprint: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -78,13 +92,7 @@ def get_rag_service() -> RAGService:
 
 
 _slots = BoundedSemaphore(settings.MAX_CONCURRENT_QUERIES)
-_TECHNICAL_ERROR = "No pudimos completar la consulta."
-_GENERATION_ERRORS = {
-    "invalid_response": (503, "El asistente no pudo validar la respuesta generada."),
-    "provider_unavailable": (503, "El proveedor de generación está temporalmente indisponible."),
-    "quota": (429, "El proveedor alcanzó su límite de uso o cuota."),
-    "timeout": (504, "El proveedor agotó el tiempo de espera."),
-}
+_ERROR_HTTP_STATUS = {"quota": 429, "timeout": 504}
 _INTERNAL = re.compile(
     r"\b(?:REF-\d+|used_chunk_ids|abstention_reason|answered_parts|unanswered_parts|"
     r"clarification_question|trace_id|version_id|chunk_id|EVIDENCIA_USADA)\b", re.I,
@@ -125,11 +133,14 @@ def query_normativa(
             content={"status": "unavailable", "detail": "El asistente está ocupado. Intenta en unos segundos."},
         )
     try:
-        result = service.query(question)
+        if request.history:
+            result = service.query(question, history=request.history, history_fingerprint=request.corpus_fingerprint)
+        else:
+            result = service.query(question)
     except ValueError:
         raise HTTPException(status_code=422, detail="Escribe una pregunta de entre 3 y 1000 caracteres.") from None
     except RuntimeError:
-        return JSONResponse(status_code=503, content={"status": "technical_error", "detail": _TECHNICAL_ERROR})
+        return JSONResponse(status_code=503, content={"status": "technical_error", "detail": public_error_message(None)})
     finally:
         _slots.release()
 
@@ -154,11 +165,11 @@ def query_normativa(
         citations_out.append(CitationOut(**fields))
 
     technical = result.status == ResponseStatus.TECHNICAL_ERROR
-    status_code, error_message = _GENERATION_ERRORS.get(result.error_kind, (503, _TECHNICAL_ERROR))
+    status_code = _ERROR_HTTP_STATUS.get(result.error_kind, 503)
     response = QueryResponse(
         status=result.status,
         error_kind=result.error_kind,
-        answer=error_message if technical else public_text(result.answer, internal_ids) or "",
+        answer=public_error_message(result.error_kind) if technical else public_text(result.answer, internal_ids) or "",
         document_name=public_text(result.document_name, internal_ids),
         citations=citations_out,
         abstained=result.abstained,
@@ -166,11 +177,14 @@ def query_normativa(
         disclaimer=result.disclaimer,
         latency_ms=result.total_ms,
         response_type=result.response_type,
+        verification_status=result.verification_status,
         clarification_needed=result.clarification_needed,
         clarification_question=public_text(result.clarification_question, internal_ids),
         answered_parts=[public_text(part, internal_ids) or "" for part in result.answered_parts],
         unanswered_parts=[public_text(part, internal_ids) or "" for part in result.unanswered_parts],
+        corpus_fingerprint=result.corpus_fingerprint,
     )
     if technical:
-        return JSONResponse(status_code=status_code, content=response.model_dump(mode="json"))
+        headers = {"Retry-After": str(ceil(result.retry_after))} if result.retry_after is not None else None
+        return JSONResponse(status_code=status_code, headers=headers, content=response.model_dump(mode="json"))
     return response

@@ -9,12 +9,12 @@ export const Footer: React.FC = () => {
           <div className="flex items-start gap-2.5 max-w-2xl text-center sm:text-left">
             <Info className="w-4 h-4 text-uts-green-700 shrink-0 mt-0.5 hidden sm:block" />
             <p className="leading-relaxed">
-              <strong className="text-slate-700">NORMATIVA-TG UTS:</strong> Prototipo académico de asistencia inteligente basado en RAG para la consulta del Reglamento de Trabajo de Grado de la Universitaria Tecnológica de Santander.
+              <strong className="text-slate-700">NORMATIVA-TG UTS:</strong> Prototipo académico de asistencia inteligente basado en RAG para la consulta del Reglamento de Trabajo de Grado de las UTS.
             </p>
           </div>
 
           <div className="text-[11px] text-slate-400">
-            Universitaria Tecnológica de Santander — Bucaramanga, Colombia
+            Universitaria Tecnológica de Santander (UTS) — Bucaramanga, Colombia
           </div>
         </div>
       </div>

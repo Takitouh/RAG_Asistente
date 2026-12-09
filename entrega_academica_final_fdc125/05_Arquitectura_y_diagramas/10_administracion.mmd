@@ -1,0 +1,18 @@
+flowchart TB
+  auth["Inicio de sesión administrativa"]
+  family["Categoría y familia"]
+  load["Carga de PDF y datos de versión"]
+  process["Procesamiento e indexación"]
+  report["Informe técnico y revisión"]
+  pending["Corregir hallazgo o repetir proceso"]
+  switch["Activación de la versión aprobada"]
+  old["Versión anterior de la familia inactiva"]
+  pub["Consulta pública con corpus actualizado"]
+  auth --> family
+  family --> load
+  load --> process
+  process --> report
+  report -->|"si hay fallo o discrepancia"| pending
+  report -->|"si supera los controles"| switch
+  switch --> old
+  switch --> pub

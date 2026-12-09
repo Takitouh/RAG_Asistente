@@ -27,7 +27,7 @@ class ExplicitMatch:
 # Regex con límites de palabra para evitar falsos positivos (e.g. 15 vs 150)
 _ART_RE = re.compile(r"\b(?:art[ií]culo|art\.?)\s*(\d+)\b", re.IGNORECASE)
 _PAR_RE = re.compile(r"\bpar[aá]grafo\s*(?:n[uú]mero\s*|n[uú]m\.?\s*)?(\d+|[uú]nico)\b", re.IGNORECASE)
-_INC_RE = re.compile(r"\binciso\s*([a-zA-Z])\b", re.IGNORECASE)
+_INC_RE = re.compile(r"\b(?:inciso|literal|numeral)\s*([a-zA-Z]|\d+)\b", re.IGNORECASE)
 _CAP_RE = re.compile(r"\bcap[ií]tulo\s*([ivxlcdm]+|\d+)\b", re.IGNORECASE)
 
 _ROMAN_MAP = {
@@ -175,6 +175,9 @@ def fetch_explicit_chunks(
     if match.paragrafo_numero is not None or match.inciso_marker is not None:
         def subdivision_matches(chunk: RetrievedChunk) -> bool:
             paragraph = (chunk.payload.get("paragrafo_numero") or "").casefold().replace("ú", "u")
+            if not paragraph and ("_par_único" in chunk.chunk_id or
+                                  re.search(r"\bpar[aá]grafo(?:\s+[uú]nico)?(?:[,:.]|\s*\()", chunk.location_hint, re.I)):
+                paragraph = "unico"
             inciso = (chunk.payload.get("inciso_marker") or "").casefold()
             return (
                 (match.paragrafo_numero is None or paragraph == match.paragrafo_numero.replace("ú", "u"))

@@ -174,3 +174,46 @@ def test_private_capture_retains_only_structure(config, monkeypatch):
                    "unanswered_parts": ["[valor omitido]"], "abstention_reason": "[texto omitido]"},
     }
     assert KEY not in str(metrics) and "Nombre" not in str(metrics)
+
+
+@pytest.mark.parametrize(("status", "header", "transient", "delay"), [
+    (429, "3", True, 3),
+    (429, None, False, None),
+    (429, "-3", False, None),
+    (402, "3", False, None),
+    (502, None, True, None),
+    (503, "3", True, 3),
+    (500, None, False, None),
+    (403, "3", False, None),
+])
+def test_retry_classification_uses_status_and_sanitized_retry_after(config, monkeypatch, status, header, transient, delay):
+    def post(*args, **kwargs):
+        assert kwargs["timeout"] == 2
+        headers = {"Retry-After": header} if header is not None else {}
+        return httpx.Response(status, headers=headers, json={"error": {"message": KEY}})
+
+    monkeypatch.setattr(httpx, "post", post)
+    request = GenerationRequest("sistema", "pregunta", _SCHEMA, 10240, 1400, timeout=2)
+    with pytest.raises(GenerationError) as exc:
+        get_llm_provider(config).complete(request)
+    assert exc.value.transient is transient
+    assert exc.value.retry_after == delay
+    assert KEY not in str(exc.value)
+
+
+@pytest.mark.parametrize(("failure", "transient", "code"), [
+    (httpx.ConnectError, True, "provider_unavailable"),
+    (httpx.ConnectTimeout, True, "timeout"),
+    (httpx.ReadTimeout, False, "timeout"),
+    (httpx.WriteError, False, "provider_unavailable"),
+])
+def test_retry_classification_distinguishes_uncertain_delivery(config, monkeypatch, failure, transient, code):
+    def post(*args, **kwargs):
+        raise failure(KEY)
+
+    monkeypatch.setattr(httpx, "post", post)
+    request = GenerationRequest("sistema", "pregunta", _SCHEMA, 10240, 1400)
+    with pytest.raises(GenerationError) as exc:
+        get_llm_provider(config).complete(request)
+    assert (exc.value.code, exc.value.transient) == (code, transient)
+    assert KEY not in str(exc.value)

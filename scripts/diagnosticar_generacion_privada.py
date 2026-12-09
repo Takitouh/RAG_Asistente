@@ -6,7 +6,7 @@ import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from scripts.validation_corpus import validation_corpus
 
 from normativa.config import settings
 from normativa.generation.generator import NormativeGenerator
@@ -36,29 +36,21 @@ def main() -> int:
         parser.error("La salida debe ser nueva y su directorio debe existir.")
 
     source = Path(settings.SQLITE_PATH).resolve().as_uri() + "?mode=ro"
-    with TemporaryDirectory() as directory:
-        path = Path(directory) / "corpus.sqlite"
-        with (
-            closing(sqlite3.connect(source, uri=True)) as original,
-            closing(sqlite3.connect(":memory:")) as snapshot,
-        ):
+    with validation_corpus(Path(settings.SQLITE_PATH)) as path:
+        with closing(sqlite3.connect(source, uri=True)) as original:
             queries = []
             for trace_id in args.traza:
                 row = original.execute("SELECT query FROM traces WHERE id = ?", (trace_id,)).fetchone()
                 if row is None or row[0] in queries:
                     parser.error("Cada ID debe corresponder a una consulta existente y distinta.")
                 queries.append(row[0])
-            original.backup(snapshot)
-            snapshot.execute("DELETE FROM traces")
-            snapshot.commit()
-            snapshot.execute("VACUUM INTO ?", (str(path),))
 
         config = settings.model_copy(update={"SQLITE_PATH": str(path)})
         records = []
         for trace_id, query in zip(args.traza, queries, strict=True):
             traces = []
             service = RAGService(
-                retriever=automatic_retriever(config), db_path=path, trace_sink=traces.append,
+                retriever=automatic_retriever(config), db_path=path, trace_sink=traces.append, retry_generation=False,
                 generator=NormativeGenerator(config=config, capture_redacted_response=True),
             )
             result = service.query(query)

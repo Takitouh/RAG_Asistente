@@ -1,0 +1,22 @@
+flowchart TB
+  browser["Usuarios y administración"]
+  react["React · chat, citas y panel"]
+  api["FastAPI · consulta, PDF y administración"]
+  rag["Servicio RAG"]
+  corpus["Servicio de corpus"]
+  sqlite["SQLite · texto, metadatos y trazas"]
+  pdf["Almacenamiento de PDF"]
+  qdrant["Qdrant · índice vectorial"]
+  ollama["Ollama · BGE-M3"]
+  provider["Proveedor generativo configurable"]
+  browser --> react
+  react -->|"HTTP"| api
+  api -->|"consulta"| rag
+  api -->|"gestión y fuentes"| corpus
+  rag -->|"versiones y trazas"| sqlite
+  rag -->|"recuperación"| qdrant
+  rag -->|"embedding"| ollama
+  rag -->|"evidencia"| provider
+  corpus --> sqlite
+  corpus --> pdf
+  corpus -->|"indexación"| qdrant

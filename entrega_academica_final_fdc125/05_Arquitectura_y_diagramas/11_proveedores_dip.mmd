@@ -1,0 +1,21 @@
+flowchart TB
+  rag["RAGService"]
+  ng["NormativeGenerator"]
+  policy["Contextualizador y verificador opcional"]
+  proto["LLMProvider Protocol · complete, provider_name, model_name"]
+  factory["get_llm_provider(Settings)"]
+  oll["OllamaProvider"]
+  gem["GeminiProvider"]
+  op["OpenRouterProvider"]
+  sim["SimulatedLLMProvider"]
+  rag -->|"usa o recibe por inyección"| ng
+  ng -->|"depende del contrato"| proto
+  policy -->|"usa el contrato"| proto
+  factory -->|"instancia"| oll
+  factory -->|"instancia"| gem
+  factory -->|"instancia"| op
+  factory -->|"instancia"| sim
+  oll -->|"satisface"| proto
+  gem -->|"satisface"| proto
+  op -->|"satisface"| proto
+  sim -->|"satisface"| proto

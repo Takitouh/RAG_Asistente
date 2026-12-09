@@ -51,8 +51,8 @@ def is_greeting_or_social(query: str, active_doc_name: str | None = None) -> tup
         if re.match(pat, lower):
             doc_context = f" (consultando: {active_doc_name})" if active_doc_name else ""
             msg = (
-                f"¡Hola! Soy el asistente orientativo del Reglamento de Trabajo de Grado de las "
-                f"Unidades Tecnológicas de Santander (UTS){doc_context}.\n\n"
+                f"¡Hola! Soy el asistente orientativo del Reglamento de Trabajo de Grado de la "
+                f"Universitaria Tecnológica de Santander (UTS){doc_context}.\n\n"
                 f"Puedo orientarte sobre:\n"
                 f"• Modalidades de trabajo de grado disponibles.\n"
                 f"• Requisitos y plazos para la presentación de propuestas e informes finales.\n"
