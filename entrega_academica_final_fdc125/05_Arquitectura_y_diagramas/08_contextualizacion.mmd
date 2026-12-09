@@ -1,0 +1,19 @@
+flowchart TB
+  chat["Chat · hasta tres intercambios completos"]
+  finger["Comprobación de huella y política"]
+  freestanding["Consulta autónoma"]
+  local["Modo conservador · posible aclaración"]
+  ctx["Gemini 3.1 Flash-Lite · inferencia contextual autorizada"]
+  validate["Validación de decisión y huella actual"]
+  clar["Solicitar aclaración"]
+  rag["RAG con consulta original o reformulada"]
+  chat -->|"pregunta, historial y huella"| finger
+  finger -->|"sin historial compatible o sin necesidad"| freestanding
+  finger -->|"sin proveedor conversacional validado o permiso"| local
+  finger -->|"perfil y permiso explícitos"| ctx
+  ctx --> validate
+  validate -->|"reformulación aceptada"| rag
+  validate -->|"referente dudoso o corpus cambió"| clar
+  local -->|"si falta referente"| clar
+  local -->|"si es autónoma"| rag
+  freestanding --> rag

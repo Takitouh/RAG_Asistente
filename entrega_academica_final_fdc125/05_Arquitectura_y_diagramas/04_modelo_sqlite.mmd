@@ -1,0 +1,46 @@
+erDiagram
+  categories {
+    text id PK
+    text nombre
+    text estado
+  }
+  families {
+    text id PK
+    text categoria_id FK
+    text codigo UK
+    text perfil_procesamiento
+  }
+  documents {
+    text id PK
+    text filename
+    text file_path
+    text file_hash
+  }
+  versions {
+    text id PK
+    text document_id FK
+    text family_id FK
+    text status
+    text estado_revision
+    int is_active
+    int chunks_count
+  }
+  chunks {
+    text id PK
+    text version_id FK
+    text document_id
+    int page_start
+    text texto
+    text metadatos
+  }
+  traces {
+    text id PK
+    text version_id
+    text query
+    text citas
+  }
+  categories ||--o{ families : agrupa
+  families ||--o{ versions : versiona
+  documents ||--o{ versions : respalda
+  versions ||--o{ chunks : segmenta
+  versions |o..o{ traces : "referencia lógica sin FK; puede faltar"

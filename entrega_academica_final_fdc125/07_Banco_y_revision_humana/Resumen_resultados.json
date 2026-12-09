@@ -1,0 +1,95 @@
+{
+  "evaluadas": 30,
+  "estados": {
+    "complete": 22,
+    "partial": 3,
+    "technical_error": 2,
+    "out_of_scope": 3
+  },
+  "intentos_normativos": 32,
+  "reintentos": 2,
+  "confirmados_por_http": {
+    "200": 32
+  },
+  "consultas_con_embedding": 30,
+  "latencias_ms": {
+    "mínimo": 1621.0677909984952,
+    "mediana": 2696.5661099984573,
+    "máximo": 18705.837375997362
+  },
+  "latencias_caso_ms": {
+    "D01": 2179.2100480015506,
+    "D02": 2202.1424810009194,
+    "D03": 3615.472098997998,
+    "D04": 2761.4698619981937,
+    "D05": 2502.5613239995437,
+    "D06": 2779.504944999644,
+    "D07": 3465.169667997543,
+    "D08": 3366.25375299991,
+    "D09": 2619.5424669967906,
+    "R10": 2631.662357998721,
+    "R11": 4864.737600997614,
+    "R12": 9786.065582000447,
+    "R13": 4462.603878000664,
+    "R14": 3631.9431850024557,
+    "E15": 1789.219469003001,
+    "E16": 2396.4936840020528,
+    "E17": 2419.462388003012,
+    "E18": 3774.7676849976415,
+    "A19": 2393.302489999769,
+    "A20": 3033.3495380000386,
+    "A21": 3150.7437940017553,
+    "A22": 2502.491992996511,
+    "S23": 4222.054459998617,
+    "S24": 1967.8206639982818,
+    "S25": 2192.8771269995195,
+    "F26": 2026.0286160009855,
+    "F27": 18705.837375997362,
+    "F28": 2438.288011999248,
+    "V29": 5134.771199001989,
+    "V30": 1621.0677909984952
+  },
+  "errores_y_reintentos": {
+    "S23": {
+      "mensaje": "La abstención requiere un motivo y carece de afirmaciones y citas.",
+      "validacion": {
+        "accepted": false,
+        "classification": "structural_validation",
+        "code": "field_incoherence",
+        "reason": "La abstención requiere un motivo y carece de afirmaciones y citas.",
+        "violations": [
+          {
+            "field": "unanswered_parts",
+            "rule": "must_be_empty"
+          }
+        ]
+      },
+      "tipo_publico": "invalid_response",
+      "provider_http_status": 200,
+      "provider_finish_reason": "STOP"
+    },
+    "V29": {
+      "mensaje": "La abstención requiere un motivo y carece de afirmaciones y citas.",
+      "validacion": {
+        "accepted": false,
+        "classification": "structural_validation",
+        "code": "field_incoherence",
+        "reason": "La abstención requiere un motivo y carece de afirmaciones y citas.",
+        "violations": [
+          {
+            "field": "unanswered_parts",
+            "rule": "must_be_empty"
+          }
+        ]
+      },
+      "tipo_publico": "invalid_response",
+      "provider_http_status": 200,
+      "provider_finish_reason": "STOP"
+    }
+  },
+  "citas_de_versiones_no_autorizadas": 0,
+  "huellas": {
+    "banco_sha256_canonico": "d9fa31606ee41539374f85d9d4a3891a6be956a6be42e208bb8739571a932412",
+    "rubrica_sha256_canonico": "6b162992c27096c8aaf59d1f936c7f36e2a983643a7ddecd4e8b44764613d3f4"
+  }
+}

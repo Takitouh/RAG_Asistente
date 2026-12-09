@@ -1,0 +1,19 @@
+flowchart TB
+  upload["Carga PDF y metadatos de versión"]
+  identity["Identidad y perfil de fuente"]
+  extract["Extracción de capa textual u OCR"]
+  split["Segmentación por unidades y páginas"]
+  store["Texto y metadatos en SQLite"]
+  embed["Embeddings BGE-M3"]
+  index["Puntos Qdrant con version_id"]
+  review["Informe, revisión y advertencias"]
+  act["Activación cuando se cumplen controles"]
+  upload --> identity
+  identity --> extract
+  extract --> split
+  split --> store
+  split --> embed
+  embed --> index
+  store --> review
+  index --> review
+  review --> act

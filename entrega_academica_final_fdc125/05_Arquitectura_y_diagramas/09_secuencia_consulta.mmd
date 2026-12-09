@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant ui as React
+  participant api as FastAPI
+  participant rag as RAG
+  participant emb as Ollama / BGE-M3
+  participant vec as Qdrant
+  participant sql as SQLite
+  participant llm as Proveedor LLM
+  ui->>api: POST /api/query
+  api->>rag: Pregunta, historial y huella
+  rag->>sql: Versiones autorizadas
+  rag->>emb: Embedding de la pregunta efectiva
+  rag->>vec: Recuperación filtrada por versión
+  rag->>sql: Texto, filtro léxico y metadatos
+  rag->>llm: Evidencia seleccionada + esquema
+  llm-->>rag: Salida estructurada
+  rag->>sql: Persistir traza
+  rag-->>api: Respuesta y citas verificadas
+  api-->>ui: Estado, respuesta y fuentes

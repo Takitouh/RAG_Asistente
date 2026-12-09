@@ -1,0 +1,14 @@
+flowchart TB
+  cat["Categoría documental"]
+  family["Familia · una fuente lógica"]
+  versions["Versiones registradas de la familia"]
+  active["Máximo una activa por familia"]
+  archive["Otras versiones conservadas"]
+  auth["Conjunto de versiones autorizadas"]
+  query["Recuperación filtrada por version_id"]
+  cat --> family
+  family --> versions
+  versions -->|"activación con controles"| active
+  versions -->|"historial"| archive
+  active -->|"junto a otras familias"| auth
+  auth --> query

@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph zone0["VPS · contenedores Compose"]
+    app["App · FastAPI y React"]
+    qd["Qdrant · volumen de índice"]
+    ol["Ollama · volumen de modelos"]
+    data["Volumen de SQLite y PDF"]
+  end
+  subgraph zone1["Equipo local"]
+    localApp["FastAPI + React en equipo local"]
+    localQ["Qdrant local · Docker"]
+    localO["Ollama local · BGE-M3 y Qwen"]
+    localD["SQLite y PDF locales"]
+  end
+  subgraph zone2["Proveedor externo"]
+    external["API Gemini u OpenRouter configurable"]
+  end
+  browser["Navegador"]
+  proxy["HTTPS · Cloudflare / proxy"]
+  browser -->|"HTTPS"| proxy
+  proxy -->|"loopback al upstream"| app
+  app -->|"red Docker"| qd
+  app -->|"red Docker"| ol
+  app -->|"persistencia"| data
+  app -->|"HTTPS si se configura"| external
+  browser -->|"acceso local"| localApp
+  localApp --> localQ
+  localApp --> localO
+  localApp --> localD

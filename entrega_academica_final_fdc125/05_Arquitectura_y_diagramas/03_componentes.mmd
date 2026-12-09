@@ -1,0 +1,24 @@
+flowchart TB
+  ui["React · páginas y hooks"]
+  query["api/query.py"]
+  admin["api/admin.py y documents.py"]
+  rag["generation/rag_service.py"]
+  ctx["generation/conversation.py"]
+  gen["generation/generator.py"]
+  cit["generation/citations.py"]
+  corpus["corpus · servicio y perfiles"]
+  db["corpus/db.py"]
+  search["retrieval · búsqueda híbrida"]
+  prov["generation/providers.py y external.py"]
+  ui -->|"chat"| query
+  ui -->|"administración y PDF"| admin
+  query --> rag
+  admin --> corpus
+  rag --> ctx
+  rag --> gen
+  rag --> cit
+  rag --> search
+  rag --> db
+  corpus --> db
+  search -->|"evidencia textual"| db
+  gen --> prov

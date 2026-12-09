@@ -1,0 +1,20 @@
+flowchart TB
+  query["Pregunta autónoma o reformulada"]
+  versions["Versiones autorizadas"]
+  retrieval["Recuperación híbrida y expansión estructural"]
+  selection["Selección de evidencia y presupuesto"]
+  provider["Generación estructurada"]
+  contract["Control de estado y referencias"]
+  sources["Citas desde metadatos de SQLite"]
+  response["Respuesta, abstención o error público"]
+  trace["Traza de consulta en SQLite"]
+  query --> versions
+  versions -->|"filtro version_id"| retrieval
+  retrieval --> selection
+  selection -->|"evidencia"| provider
+  selection -->|"sin evidencia suficiente"| response
+  provider --> contract
+  contract -->|"referencias válidas"| sources
+  contract -->|"abstención o error"| response
+  sources --> response
+  response --> trace
