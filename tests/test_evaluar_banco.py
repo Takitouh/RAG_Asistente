@@ -1,5 +1,6 @@
 import csv
 import json
+from pathlib import Path
 
 import pytest
 
@@ -76,6 +77,22 @@ def test_error_is_captured_without_stopping_bank():
     assert "detalle privado" not in str(rows)
 
 
+def test_formal_bank_stops_at_unpersisted_query():
+    calls = []
+
+    def unavailable(_config, question):
+        calls.append(question)
+        raise RuntimeError("No se pudo persistir la traza.")
+
+    rows = evaluate(Settings(), [
+        {"id": "A", "pregunta": "Primera pregunta"},
+        {"id": "B", "pregunta": "Segunda pregunta"},
+    ], unavailable, stop_on_provider_failure=True)
+    assert calls == ["Primera pregunta"]
+    assert rows[0]["estado"] == "technical_error"
+    assert rows[0]["traza"] is None
+
+
 def test_only_local_services_are_authorized():
     assert local_endpoint("http://localhost:11434", "ollama")
     assert local_endpoint("http://qdrant:6333", "qdrant")
@@ -139,11 +156,23 @@ def test_stable_profiles_use_same_question_without_rubric(name, model, monkeypat
     monkeypatch.setitem(evaluar_banco.BANK_SIZES, "definitiva", 1)
     original_evaluate = evaluar_banco.evaluate
 
-    def evaluate_isolated(snapshot_config, evaluation_cases):
+    def evaluate_isolated(snapshot_config, evaluation_cases, _run, **options):
         assert snapshot_config.SQLITE_PATH != str(database)
         assert evaluation_cases == cases
-        return original_evaluate(snapshot_config, evaluation_cases,
-                                 lambda options, text: diagnose(options, text, retriever=retriever))
+        snapshot = Path(snapshot_config.SQLITE_PATH)
+        assert snapshot.parent.stat().st_mode & 0o777 == 0o700
+        assert snapshot.stat().st_mode & 0o777 == 0o600
+        assert Path(snapshot_config.DATA_DIR).parent == snapshot.parent
+        rows = original_evaluate(
+            snapshot_config, evaluation_cases,
+            lambda config, text: diagnose(config, text, retriever=retriever, private_snapshot=snapshot),
+            **options,
+        )
+        with closing(db.get_connection(snapshot)) as conn:
+            trace = conn.execute("SELECT id, diagnostics_json FROM traces").fetchone()
+            assert trace["id"] == rows[0]["traza"]
+            assert len(json.loads(trace["diagnostics_json"])["generation"]["attempts"]) == 1
+        return rows
 
     monkeypatch.setattr(evaluar_banco, "evaluate", evaluate_isolated)
     args = ["evaluar_banco", "definitiva", str(bank_path), "--rubrica", str(rubric_path),

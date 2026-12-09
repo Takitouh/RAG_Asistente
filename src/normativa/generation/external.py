@@ -8,7 +8,7 @@ import httpx
 from pydantic import SecretStr
 
 from normativa.generation.providers import (
-    GenerationCompletion, GenerationError, GenerationRequest, GenerationTimeout, final_content,
+    GenerationCompletion, GenerationError, GenerationRequest, GenerationTimeout, final_content, retry_after_seconds,
 )
 
 
@@ -71,14 +71,16 @@ class ExternalProvider:
         if request.capture is not None:
             request.capture["request"] = payload
         try:
-            response = httpx.post(url, json=payload, headers=self._headers(key),
-                                  timeout=request.timeout or self.timeout)
+            timeout = self.timeout if request.timeout is None else min(request.timeout, self.timeout)
+            response = httpx.post(url, json=payload, headers=self._headers(key), timeout=timeout)
         except httpx.TimeoutException as exc:
             request.record_transport(provider_failure_type=type(exc).__name__)
-            raise GenerationTimeout("El proveedor agotó el tiempo de espera.", code="timeout") from None
+            raise GenerationTimeout("El proveedor agotó el tiempo de espera.", code="timeout",
+                                    transient=isinstance(exc, httpx.ConnectTimeout)) from None
         except httpx.HTTPError as exc:
             request.record_transport(provider_failure_type=type(exc).__name__)
-            raise GenerationError("El proveedor está temporalmente indisponible.", code="provider_unavailable") from None
+            raise GenerationError("El proveedor está temporalmente indisponible.", code="provider_unavailable",
+                                  transient=isinstance(exc, httpx.ConnectError)) from None
 
         request.record_transport(provider_http_status=response.status_code)
         if not response.is_success:
@@ -86,7 +88,11 @@ class ExternalProvider:
                 _record_remote_error(request, response.json().get("error"))
             except (ValueError, AttributeError):
                 pass
-            raise _http_failure(response.status_code)
+            failure = _http_failure(response.status_code)
+            if response.status_code in {429, 502, 503}:
+                failure.retry_after = retry_after_seconds(response.headers.get("Retry-After"))
+                failure.transient = response.status_code != 429 or failure.retry_after is not None
+            raise failure
         try:
             envelope = response.json()
             if not isinstance(envelope, dict):

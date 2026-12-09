@@ -16,6 +16,14 @@ class RetrievedChunk:
     location_hint: str
 
 
+@dataclass(frozen=True)
+class StructuralGroup:
+    unit: tuple
+    required_ids: tuple[str, ...]
+    reason: str
+    missing_roles: tuple[str, ...] = ()
+
+
 @dataclass
 class RetrievalResult:
     """Resultado completo de una operación de recuperación."""
@@ -30,3 +38,5 @@ class RetrievalResult:
     rankings: dict[str, list[RetrievedChunk]] = field(default_factory=dict)
     seeds: list[RetrievedChunk] = field(default_factory=list)
     omitted_expansion: list[RetrievedChunk] = field(default_factory=list)
+    structural_groups: list[StructuralGroup] = field(default_factory=list)
+    structural_search: str | None = None

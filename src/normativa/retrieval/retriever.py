@@ -14,9 +14,11 @@ from qdrant_client.http import models as qdrant_models
 from normativa.config import settings
 from normativa.corpus import db
 from normativa.corpus.models import ProcessingStatus
-from normativa.retrieval.context_expander import expand_normative_context, structural_unit
-from normativa.retrieval.explicit_matcher import fetch_explicit_chunks, match_explicit_reference
-from normativa.retrieval.models import RetrievalResult, RetrievedChunk
+from normativa.retrieval.context_expander import (
+    article_part, expand_normative_context, find_enumerated_article, requests_enumeration, structural_unit,
+)
+from normativa.retrieval.explicit_matcher import ExplicitMatch, fetch_explicit_chunks, match_explicit_reference
+from normativa.retrieval.models import RetrievalResult, RetrievedChunk, StructuralGroup
 from normativa.tracing.models import elapsed
 
 _IDENTIFIER = re.compile(r"\b[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*[-_]\d+[a-z0-9]*\b")
@@ -174,14 +176,22 @@ class NormativeRetriever:
 
     def _context_order(self, seeds: list[RetrievedChunk]) -> list[RetrievedChunk]:
         anchors: dict[tuple, RetrievedChunk] = {}
+        repeated_units: set[tuple] = set()
         for seed in seeds:
-            anchors.setdefault(structural_unit(seed), seed)
+            unit = structural_unit(seed)
+            if unit in anchors:
+                repeated_units.add(unit)
+            anchors.setdefault(unit, seed)
         # Acercar subdivisiones de las dos unidades de mayor rango. Mantener
         # las demás coincidencias iniciales, sin expandir unidades de menor pertinencia.
         ordered: dict[str, RetrievedChunk] = {}
         remaining: list[list[RetrievedChunk]] = []
         seed_metadata = {seed.chunk_id: seed for seed in seeds}
-        for index, seed in enumerate(list(anchors.values())[:self.expansion_units]):
+        units = list(anchors)
+        if repeated_units:
+            units[1:] = sorted(units[1:], key=lambda unit: unit not in repeated_units)
+        for index, unit in enumerate(units[:self.expansion_units]):
+            seed = anchors[unit]
             ordered.setdefault(seed.chunk_id, seed)
             related = [chunk for chunk in expand_normative_context([seed], self.db_path, seed.version_id)
                        if chunk.chunk_id != seed.chunk_id]
@@ -196,6 +206,57 @@ class NormativeRetriever:
                 if chunk is not None:
                     ordered.setdefault(chunk.chunk_id, chunk)
         return list(ordered.values())
+
+    def _required_context(
+        self, query: str, reference: ExplicitMatch | None, explicit: list[RetrievedChunk],
+        ranked: list[RetrievedChunk], version_ids: list[str],
+    ) -> tuple[list[StructuralGroup], list[RetrievedChunk], str | None]:
+        """Conserva el ranking híbrido y adjunta los bloques normativos que necesita."""
+        groups: list[StructuralGroup] = []
+        required: dict[str, RetrievedChunk] = {}
+        search = None
+        wants_list = requests_enumeration(query) and not (
+            reference and (reference.inciso_marker or reference.paragrafo_numero)
+        )
+        anchor = explicit[0] if explicit and reference and reference.articulo_numero is not None else None
+        if wants_list and anchor is None:
+            anchor = find_enumerated_article(query, self.db_path, version_ids)
+            search = "matched" if anchor is not None else "no_reliable_anchor"
+        if anchor is None and not wants_list and ranked and article_part(ranked[0]) == "literal":
+            anchor = ranked[0]
+        if anchor is not None and anchor.payload.get("articulo_tipo") == "reglamento":
+            members = expand_normative_context([anchor], self.db_path, anchor.version_id)
+            parts = {article_part(chunk) for chunk in members}
+            if wants_list and "literal" in parts:
+                block = [chunk for chunk in members if article_part(chunk) in {"body", "literal"}]
+                groups.append(StructuralGroup(structural_unit(block[0]), tuple(c.chunk_id for c in block),
+                                              "enumeration", () if "body" in parts else ("body",)))
+                required.update((c.chunk_id, c) for c in block)
+            elif article_part(anchor) in {"literal", "paragraph"}:
+                body = [chunk for chunk in members if article_part(chunk) == "body"]
+                role = article_part(anchor)
+                block = [anchor, *body] if role == "paragraph" else [*body, anchor]
+                unit = structural_unit(body[0]) if body else structural_unit(anchor)
+                groups.append(StructuralGroup(unit, tuple(c.chunk_id for c in block),
+                                              role, () if body else ("body",)))
+                required.update((c.chunk_id, c) for c in block)
+        # Una excepción que remite al propio artículo necesita los criterios de su cuerpo.
+        # Se limita a la primera coincidencia pertinente que ya obtuvo una semilla híbrida.
+        for chunk in ranked[:self.top_k]:
+            unit = structural_unit(chunk)
+            if (article_part(chunk) != "paragraph" or chunk.payload.get("articulo_tipo") != "reglamento"
+                    or any(group.unit == unit for group in groups)
+                    or not re.search(r"\b(?:este|presente|mismo) art[ií]culo\b", chunk.text, re.I)):
+                continue
+            if not (wants_list or (reference and reference.paragrafo_numero)):
+                continue
+            block = [member for member in expand_normative_context([chunk], self.db_path, chunk.version_id)
+                     if article_part(member) == "body"] + [chunk]
+            groups.append(StructuralGroup(structural_unit(block[0]), tuple(c.chunk_id for c in block),
+                                          "condition", () if len(block) > 1 else ("body",)))
+            required.update((c.chunk_id, c) for c in block)
+            break
+        return groups, list(required.values()), search
 
     def retrieve(
         self, query: str, authorized_version_ids: list[str] | None = None,
@@ -234,8 +295,32 @@ class NormativeRetriever:
                 for chunk in fetch_explicit_chunks(self.db_path, vid, reference)
             ] if reference else []
             ranked = _merge_rankings(explicit, semantic, lexical)
+            groups, required, structural_search = self._required_context(
+                query, reference, explicit, ranked, authorized_version_ids,
+            )
             seeds = ranked[:self.top_k]
-            ordered = self._context_order(seeds)
+            if groups:
+                grouped_units = {group.unit: group.reason for group in groups}
+                ordered_by_id = {chunk.chunk_id: chunk for chunk in required}
+                for seed in seeds:
+                    reason = grouped_units.get(structural_unit(seed))
+                    if reason is None or (reason == "enumeration" and article_part(seed) == "paragraph"):
+                        ordered_by_id.setdefault(seed.chunk_id, seed)
+                ordered = list(ordered_by_id.values())
+            else:
+                ordered = self._context_order(seeds)
+            if structural_search == "no_reliable_anchor":
+                covered_units = {group.unit for group in groups}
+                for chunk in ordered:
+                    unit = structural_unit(chunk)
+                    if (unit not in covered_units and chunk.payload.get("articulo_tipo") == "reglamento"
+                            and article_part(chunk) == "literal"):
+                        groups.append(StructuralGroup(unit, (chunk.chunk_id,), "unresolved_enumeration",
+                                                      ("reliable_anchor",)))
+                        covered_units.add(unit)
+            headings = [chunk for chunk in required if chunk.payload.get("origin") == "structural_heading"]
+            ranked_ids = {chunk.chunk_id for chunk in ranked}
+            candidates = [*ranked, *(chunk for chunk in headings if chunk.chunk_id not in ranked_ids)]
             seed_ids = {seed.chunk_id for seed in seeds}
             added = [chunk for chunk in ordered if chunk.chunk_id not in seed_ids]
             omitted = added[self.max_expanded_chunks:] if self.max_expanded_chunks is not None else []
@@ -243,8 +328,11 @@ class NormativeRetriever:
             context = [chunk for chunk in ordered if chunk.chunk_id not in omitted_ids]
 
         return RetrievalResult(
-            primary, document_name, chunks=context, candidates=ranked, seeds=seeds,
-            rankings={"semantic": semantic, "lexical": lexical, "explicit": explicit}, omitted_expansion=omitted,
+            primary, document_name, chunks=context, candidates=candidates, seeds=seeds,
+            rankings={"semantic": semantic, "lexical": lexical, "explicit": explicit,
+                      **({"structural": headings} if headings else {})},
+            omitted_expansion=omitted,
+            structural_groups=groups, structural_search=structural_search,
             abstained=not context,
             abstention_reason=None if context else "No se encontraron fragmentos pertinentes para la consulta.",
             retrieval_ms=(time.perf_counter() - start) * 1000,

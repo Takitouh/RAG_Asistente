@@ -192,7 +192,7 @@ def test_contrato_parcial_abstenciones_y_citas_invalidas(synthetic, reply, statu
     provider = RecordingProvider(reply)
     result = RAGService(db_path=path, retriever=retriever, provider=provider).query("¿Cuánto dura la custodia del prisma?")
     assert result.status == status
-    assert len(provider.requests) == 1
+    assert len(provider.requests) == (2 if error_code in {"invalid_json", "field_incoherence"} else 1)
     if status == "partial":
         assert not result.abstained and "No consta el horario." in result.answer
         assert result.unanswered_parts == ["No consta el horario."] and result.clarification_question is None

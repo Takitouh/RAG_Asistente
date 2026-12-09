@@ -147,11 +147,13 @@ def test_traza_de_enumeracion_limitada_y_expansion_de_actividades(tmp_path):
         assert selection["initial_chunks"] == ["lista"]
         assert len(selection["rankings"]["semantic"]) == len(selection["rankings"]["lexical"]) == 1
         assert selection["expanded_chunks"] == [f"lista-{letter}" for letter in "abcdefg"]
-        assert selection["omitted_by_count"] == [f"lista-{letter}" for letter in "bcdefg"]
+        required = ["lista", *(f"lista-{letter}" for letter in "abcdefg")]
+        assert selection["omitted_by_count"] == required
         assert selection["omitted_by_budget"] == []
-        assert {item["chunk_id"] for item in context} == {"lista", "lista-a"}
-        assert all(item["incomplete_unit"] for item in context)
-        assert "input_tokens" not in diagnostics["generation"]  # Este proveedor no usa Ollama.
+        assert selection["structural_groups"][0]["withheld_during_selection"] == required
+        assert context == []
+        assert result.abstained
+        assert "attempts" not in diagnostics["generation"]
 
         activity = RetrievedChunk(
             "registro", "operacion", 1.0, {"articulo_numero": 1, "articulo_tipo": "actividad_procedimiento"},

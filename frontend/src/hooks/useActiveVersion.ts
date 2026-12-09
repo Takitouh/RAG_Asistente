@@ -8,6 +8,7 @@ export function useActiveVersion() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [versionChangedWarning, setVersionChangedWarning] = useState<string | null>(null);
+  const [corpusFingerprint, setCorpusFingerprint] = useState<string | undefined>();
 
   const previousCorpusRef = useRef<string | null>(null);
 
@@ -15,7 +16,7 @@ export function useActiveVersion() {
     try {
       const data = await getActiveVersion();
       const current = data.active_version;
-      const corpusSignature = JSON.stringify(data.active_corpus ?? (current ? [current] : []));
+      const corpusSignature = data.corpus_fingerprint ?? JSON.stringify(data.active_corpus ?? (current ? [current] : []));
 
       // Detectar cambio de versión si ya teníamos una cargada
       if (
@@ -34,6 +35,7 @@ export function useActiveVersion() {
       }
 
       previousCorpusRef.current = corpusSignature;
+      setCorpusFingerprint(data.corpus_fingerprint);
       setActiveVersion(current);
       setHasActiveVersion(data.has_active_version);
       setError(null);
@@ -58,6 +60,7 @@ export function useActiveVersion() {
 
   return {
     activeVersion,
+    corpusFingerprint,
     hasActiveVersion,
     isLoading,
     error,

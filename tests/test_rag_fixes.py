@@ -343,6 +343,7 @@ def test_1_simple_greeting_receives_cordial_response(test_db: Path):
     res = service.query("Hola")
     assert not res.abstained
     assert "¡Hola!" in res.answer
+    assert "Universitaria Tecnológica de Santander (UTS)" in res.answer
     assert res.response_type == "greeting"
     assert "Modalidades de trabajo de grado" in res.answer
 

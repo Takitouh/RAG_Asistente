@@ -34,6 +34,10 @@ respaldo, o su clasificación si corresponde a otro estado de abstención. Para 
 usa decision="abstain" y replacement con status insufficient_evidence si ningún punto del ámbito
 tiene respaldo, o out_of_scope si toda la consulta es ajena al ámbito. En ambos deja answer=""
 y las dos listas vacías y escribe un motivo breve. Evita cambios de estilo.
+Evalúa el alcance original y cada punto preguntado. Una consulta general requiere
+un alcance general respaldado. Si solo falta alcance y las afirmaciones son correctas,
+conserva answer y sus referencias y cambia a partial con pendientes concretos.
+No conserves afirmaciones falsas, contradictorias o injustificadamente exhaustivas.
 """
 
 
@@ -49,18 +53,19 @@ _PROMPT_ID = hashlib.sha256(VERIFIER_PROMPT.encode()).hexdigest()
 
 def verify_response(
     config: Settings, provider: LLMProvider, context: str, chunks: list[RetrievedChunk],
-    preliminary: GenerationResult, timings: dict[str, float], metrics: dict, capture: bool = False,
+    preliminary: GenerationResult, timings: dict[str, float], metrics: dict, capture: bool = False, *,
+    timeout: float | None = None, original_query: str | None = None,
 ) -> GenerationResult:
     aliases = {chunk.chunk_id: alias for alias, chunk in context_references(chunks).items()}
     if set(preliminary.used_chunk_ids) - aliases.keys():
         raise GenerationError("La respuesta preliminar cita evidencia fuera de contexto.", code="reference_outside_context")
     declared = preliminary.model_dump(mode="json")
     declared["used_chunk_ids"] = [aliases[cid] for cid in preliminary.used_chunk_ids]
-    metrics.update(preliminary_status=preliminary.status, preliminary_chunk_ids=preliminary.used_chunk_ids)
+    metrics.update(calls=0, provider=provider.provider_name, model=provider.model_name, preliminary_status=preliminary.status, preliminary_chunk_ids=preliminary.used_chunk_ids)
     if capture:
         metrics["preliminary"] = declared
     prompt = json.dumps(
-        {**json.loads(context), "respuesta_preliminar": declared}, ensure_ascii=False, separators=(",", ":"),
+        {**json.loads(context), "pregunta_original": original_query, "respuesta_preliminar": declared}, ensure_ascii=False, separators=(",", ":"),
     )
     method, count = token_counter(config, provider.provider_name)
     schema_tokens = count(json.dumps(VERIFIER_SCHEMA, separators=(",", ":"))) if method == "qwen2_bpe" else 0
@@ -72,8 +77,11 @@ def verify_response(
         raise GenerationError("La verificación no admite todo el contexto y la respuesta preliminar.", code="token_budget")
     request = GenerationRequest(
         VERIFIER_PROMPT, prompt, VERIFIER_SCHEMA, config.RAG_CONTEXT_TOKENS, config.RAG_VERIFICATION_OUTPUT_TOKENS,
-        capture=metrics if capture else None, timeout=config.RAG_VERIFICATION_TIMEOUT_SECONDS,
+        capture=metrics if capture else None,
+        timeout=min(timeout, config.RAG_VERIFICATION_TIMEOUT_SECONDS) if timeout is not None
+        else config.RAG_VERIFICATION_TIMEOUT_SECONDS,
     )
+    metrics["calls"] = 1
     raw = complete_request(provider, request, timings, metrics, "verification_ms")
     with elapsed(timings, "verification_validation_ms"):
         parsed = parse_output(raw, metrics, capture, "decision")
@@ -94,7 +102,7 @@ def verify_response(
                 raise GenerationError("La decisión y el estado del reemplazo son incompatibles.", code="field_incoherence")
             final = resolve_references(replacement, chunks, metrics)
         metrics.update(
-            validation={"accepted": True}, final_status=final.status, final_chunk_ids=final.used_chunk_ids,
+            unanswered_parts=final.unanswered_parts, validation={"accepted": True}, final_status=final.status, final_chunk_ids=final.used_chunk_ids,
             changed_fields=[key for key, value in final.model_dump().items()
                             if value != getattr(preliminary, key)],
         )

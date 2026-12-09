@@ -6,13 +6,14 @@ import csv
 import hashlib
 import json
 import sqlite3
-import tempfile
 from datetime import datetime, timezone
 from time import monotonic, sleep
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from scripts.validation_corpus import validation_corpus
 
 from normativa.config import Settings, settings
 from normativa.generation.rag_service import authorized_versions
@@ -133,7 +134,7 @@ def fingerprint(data: object) -> str:
 
 def evaluate(
     config: Settings, cases: list[dict[str, str]], run: Callable = diagnose, *,
-    interval_seconds: int = 0, checkpoint: Callable | None = None,
+    interval_seconds: int = 0, checkpoint: Callable | None = None, stop_on_provider_failure: bool = False,
 ) -> list[dict]:
     configuration = {
         **diagnostic_configuration(config), "QDRANT_COLLECTION": config.QDRANT_COLLECTION,
@@ -154,7 +155,7 @@ def evaluate(
             "fragmentos_recuperados": [], "contexto_preparado": [], "fragmentos_en_solicitud": [],
             "entrega_confirmada": False, "respuesta_original": None, "respuesta_final": None,
             "citas": [], "estado": "technical_error", "error_tecnico": None,
-            "tokens": {}, "tiempos_ms": {}, "traza": None,
+            "tokens": {}, "tiempos_ms": {}, "traza": None, "intentos": [],
         }
         try:
             report = run(config, case["pregunta"])
@@ -183,6 +184,7 @@ def evaluate(
                 citas=report["citations"], estado=report["status"],
                 error_tecnico=({
                     "mensaje": report["error"], "validacion": validation or None,
+                    "tipo_publico": backend.get("error_kind"),
                     **{key: generation[key] for key in (
                         "provider_http_status", "provider_failure_type", "provider_error_code",
                         "provider_error_status", "provider_finish_reason",
@@ -190,12 +192,19 @@ def evaluate(
                 } if failure else None),
                 tokens={key: generation.get(key) for key in ("input_tokens", "output_tokens")},
                 tiempos_ms=report["timings_ms"], traza=backend.get("trace_id"),
+                intentos=generation.get("attempts", []),
             )
         except Exception as exc:
             row["error_tecnico"] = {"tipo": type(exc).__name__, "mensaje": "Fallo del diagnóstico por caso."}
         results.append({**row, **dict.fromkeys(HUMAN_FIELDS, "")})
         if checkpoint is not None:
             checkpoint(results)
+        if stop_on_provider_failure and not row["traza"]:
+            break
+        if stop_on_provider_failure and (row["error_tecnico"] or {}).get("tipo_publico") in {
+            "provider_unavailable", "quota", "timeout",
+        }:
+            break
     return results
 
 
@@ -244,27 +253,33 @@ def main() -> int:
             raise ValueError("La pausa no puede ser negativa.")
         if args.registro_intentos and (args.registro_intentos.exists() or not args.registro_intentos.parent.is_dir()):
             raise ValueError("El registro de intentos debe ser nuevo y su directorio debe existir.")
-        with tempfile.TemporaryDirectory(prefix="normativa-banco-") as temporary:
-            snapshot = Path(temporary) / "corpus.db"
-            source = Path(settings.SQLITE_PATH).resolve().as_uri() + "?mode=ro"
-            with closing(sqlite3.connect(source, uri=True)) as database, closing(sqlite3.connect(snapshot)) as copy:
-                database.backup(copy)
+        with validation_corpus(Path(settings.SQLITE_PATH)) as snapshot:
             if rubric is not None:
                 verify_rubric_sources(snapshot, rubric)
-            isolated = settings.model_copy(update={"SQLITE_PATH": str(snapshot)})
-            if args.registro_intentos:
-                rows = evaluate(isolated, cases, interval_seconds=args.pausa_segundos,
-                                checkpoint=lambda attempts: save_report(args.registro_intentos, attempts))
-            elif args.pausa_segundos:
-                rows = evaluate(isolated, cases, interval_seconds=args.pausa_segundos)
-            else:
-                rows = evaluate(isolated, cases)
+            data = snapshot.parent / "data"
+            data.mkdir(mode=0o700)
+            isolated = settings.model_copy(update={"SQLITE_PATH": str(snapshot), "DATA_DIR": str(data)})
+            with closing(sqlite3.connect(snapshot.as_uri() + "?mode=ro", uri=True)) as connection:
+                if connection.execute("SELECT EXISTS (SELECT 1 FROM traces)").fetchone()[0]:
+                    raise ValueError("El snapshot privado contiene trazas iniciales.")
+            checkpoint = (lambda attempts: save_report(args.registro_intentos, attempts)) if args.registro_intentos else None
+            rows = evaluate(
+                isolated, cases, lambda config, question: diagnose(config, question, private_snapshot=snapshot),
+                interval_seconds=args.pausa_segundos, checkpoint=checkpoint, stop_on_provider_failure=True,
+            )
+            with closing(sqlite3.connect(snapshot.as_uri() + "?mode=ro", uri=True)) as connection:
+                persisted = connection.execute("SELECT id FROM traces").fetchall()
+                traced = [row["traza"] for row in rows if row["traza"]]
+                if len(persisted) != len(traced) or {item[0] for item in persisted} != set(traced):
+                    raise ValueError("El número de trazas privadas no corresponde a las consultas ejecutadas.")
         if rubric is not None:
             rows = [{**row, **rubric[row["id"]]} for row in rows]
         write_reports(args.salida, args.banco, rows, {
             "banco_sha256_canonico": fingerprint(cases),
             "rubrica_sha256_canonico": fingerprint(rubric) if rubric is not None else None,
         })
+        if len(rows) < len(cases):
+            save_report(args.salida / "no_evaluadas.json", [case["id"] for case in cases[len(rows):]])
     except (ValueError, OSError, sqlite3.Error) as exc:
         parser.exit(2, f"Banco no ejecutado. {exc}\n")
     return int(any(row["estado"] == "technical_error" for row in rows))

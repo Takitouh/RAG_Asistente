@@ -108,8 +108,8 @@ describe('Chat Components & RAG Flow Tests', () => {
       unanswered_parts: ['La evidencia no especifica el horario.'],
     }} />);
 
-    expect(screen.getAllByText(/La evidencia no especifica el horario/i)).toHaveLength(2);
-    expect(screen.getByText('Información pendiente')).toBeVisible();
+    expect(screen.getAllByText(/La evidencia no especifica el horario/i)).toHaveLength(1);
+    expect(screen.queryByText('Información pendiente')).not.toBeInTheDocument();
   });
 
   it('4. CitationCard: muestra metadatos normativos y expande fragmento de evidencia', async () => {
@@ -117,7 +117,7 @@ describe('Chat Components & RAG Flow Tests', () => {
 
     // Verifica que se muestre el resumen de ubicación
     expect(screen.getByText(/Capítulo II, Artículo 14, Parágrafo 1/i)).toBeInTheDocument();
-    expect(screen.getByText(/Página física del PDF 12/i)).toBeInTheDocument();
+    expect(screen.getByText(/p\. 12/i)).toBeInTheDocument();
 
     // El fragmento no está visible antes de expandir
     expect(document.querySelector("details")).not.toHaveAttribute("open");
@@ -189,4 +189,44 @@ describe('Chat Components & RAG Flow Tests', () => {
     fireEvent.click(btn);
     expect(handleDismiss).toHaveBeenCalled();
   });
+});
+
+it('VF16 conserva texto y citas con advertencia independiente de completitud', () => {
+  render(<ChatMessage message={{
+    id: 'unverified', sender: 'assistant', status: 'complete', verification_status: 'unavailable',
+    timestamp: '2026-01-01T00:00:00Z', text: 'Respuesta con respaldo documental.', citations: [mockCitation],
+  }} />);
+  expect(screen.getByText('Completitud no verificada')).toBeVisible();
+  expect(screen.getByText('Respuesta con respaldo documental.')).toBeVisible();
+  expect(screen.queryByText('Respuesta completa')).not.toBeInTheDocument();
+  expect(screen.getByText(/no fue posible verificar si aborda todos los puntos/i)).toBeVisible();
+  expect(screen.getByText(/Ver el fragmento que respalda la respuesta/i)).toBeVisible();
+});
+
+
+it('PP07–PP09 conserva pendientes distintos y comparte el aviso de PDF', () => {
+  render(<ChatMessage message={{
+    id: 'polish', sender: 'assistant', status: 'partial', timestamp: '2026-01-01T00:00:00Z',
+    text: 'El acta se archiva.\n\nFalta precisar quién firma.',
+    unanswered_parts: ['Falta precisar quién firma.', 'Falta precisar el plazo.'],
+    citations: [mockCitation, { ...mockCitation, page_start: 22, page_end: 23,
+      pdf_url: mockCitation.pdf_url?.replace('page=12', 'page=22') ?? null }],
+  }} />);
+  expect(screen.getAllByText('Falta precisar quién firma.')).toHaveLength(1);
+  expect(screen.getByText('Falta precisar el plazo.')).toBeVisible();
+  expect(screen.getAllByText(/Los PDF se abren en otra pestaña/)).toHaveLength(1);
+  expect(screen.getByText('pp. 22–23')).toBeVisible();
+  const links = screen.getAllByRole('link', { name: /Abrir PDF oficial/i });
+  expect(links[0]).toHaveAttribute('href', mockCitation.pdf_url);
+  expect(links[1]).toHaveAttribute('href', mockCitation.pdf_url?.replace('page=12', 'page=22'));
+  expect(links[1]).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
+it('PP03 distingue versiones del mismo documento', () => {
+  render(<>
+    <CitationCard citation={{ ...mockCitation, version_institucional: '2024' }} index={0} />
+    <CitationCard citation={{ ...mockCitation, version_institucional: '2026' }} index={1} />
+  </>);
+  expect(screen.getByText(/Versión 2024/)).toBeVisible();
+  expect(screen.getByText(/Versión 2026/)).toBeVisible();
 });

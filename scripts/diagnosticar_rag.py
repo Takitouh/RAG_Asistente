@@ -12,6 +12,7 @@ from time import perf_counter
 
 from normativa.config import Settings, settings
 from normativa.corpus.db import get_connection
+from normativa.generation.conversation import HistoryMessage, corpus_fingerprint
 from normativa.generation.citations import load_evidence
 from normativa.generation.generator import NormativeGenerator, complete_request, context_references
 from normativa.generation.providers import GenerationError, GenerationRequest
@@ -21,6 +22,7 @@ from normativa.retrieval.context_expander import procedure_subsection
 from normativa.retrieval.embedding_context import STRATEGY, contextualize, snapshot
 from normativa.retrieval.models import RetrievalResult, RetrievedChunk
 from normativa.retrieval.retriever import NormativeRetriever
+from normativa.tracing.db import get_trace
 from normativa.tracing.models import QueryTrace, elapsed
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -163,7 +165,14 @@ def automatic_retriever(config: Settings, **kwargs) -> NormativeRetriever:
 def diagnose(
     config: Settings, question: str, *, chunk_ids: list[str] | None = None, prompt: str | None = None,
     retriever=None, provider=None, embedding_strategy: str | None = None,
+    private_snapshot: Path | None = None, history: list[HistoryMessage] | None = None,
 ) -> dict:
+    if private_snapshot is not None and (
+        Path(config.SQLITE_PATH) != private_snapshot or private_snapshot.stat().st_mode & 0o777 != 0o600
+        or private_snapshot.parent.stat().st_mode & 0o777 != 0o700
+        or Path(config.DATA_DIR).parent != private_snapshot.parent
+    ):
+        raise ValueError("La persistencia de evaluación requiere el snapshot y DATA_DIR privados.")
     generator = NormativeGenerator(
         config=config, provider=provider, capture_request=True,
         **({"system_prompt": prompt} if prompt is not None else {}),
@@ -174,9 +183,15 @@ def diagnose(
     saved: list[QueryTrace] = []
     retriever = retriever or automatic_retriever(config)
     service = RAGService(retriever=retriever, generator=generator,
-                         db_path=config.SQLITE_PATH, trace_sink=saved.append)
-    result = service.query(question)
-    trace = saved[0]
+                         db_path=config.SQLITE_PATH, trace_sink=saved.append if private_snapshot is None else None,
+                         retry_generation=private_snapshot is not None)
+    result = service.query(
+        question, history=history,
+        history_fingerprint=corpus_fingerprint(authorized_versions(config.SQLITE_PATH)) if history else None,
+    )
+    trace = saved[0] if private_snapshot is None else get_trace(result.trace_id, private_snapshot)
+    if trace is None:
+        raise RuntimeError("La consulta de evaluación no tiene una traza persistida.")
     diagnostics = json.loads(trace.diagnostics_json)
     context = json.loads(trace.context_chunks_json)
     retrieved = json.loads(trace.retrieved_chunks_json)
@@ -254,7 +269,9 @@ def diagnose(
         "manual_missing": missing, "response": result.answer, "status": result.status.value,
         "abstention_reason": result.abstention_reason, "unanswered_parts": result.unanswered_parts,
         "citations": [asdict(citation) for citation in result.citations],
-        "generation": generation, "verification": diagnostics["verification"], "timings_ms": diagnostics["timings_ms"], "error": trace.error_message,
+        "generation": generation, "verification": diagnostics["verification"],
+        "contextualization": diagnostics["contextualization"], "timings_ms": diagnostics["timings_ms"],
+        "error": trace.error_message,
     }
     return sanitize(report, diagnostic_secrets(config))
 

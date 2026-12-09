@@ -15,6 +15,7 @@ from normativa.config import settings
 from normativa.corpus import db
 from normativa.corpus.models import DocumentCategory, DocumentFamily, ProcessingStatus
 from normativa.corpus.service import CorpusService
+from normativa.generation.conversation import corpus_fingerprint
 from normativa.generation.rag_service import authorized_versions
 
 
@@ -81,12 +82,14 @@ def get_corpus_service() -> CorpusService:
 
 @public_versions_router.get("/active")
 def get_active_version_public() -> dict:
-    corpus = [public_version(version) for version in authorized_versions(None)]
+    versions = authorized_versions(None)
+    corpus = [public_version(version) for version in versions]
     primary = next((item for item in corpus if item["codigo"] == "RTG"), None)
     return {
         "active_version": primary or (corpus[0] if corpus else None),
         "has_active_version": bool(corpus),
         "active_corpus": corpus,
+        "corpus_fingerprint": corpus_fingerprint(versions),
     }
 
 
